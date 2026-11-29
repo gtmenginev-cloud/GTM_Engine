@@ -1,0 +1,70 @@
+/* Design tokens taken from "GTM Engine: Key Screens v0.1". */
+:root {
+  --font-body: Inter, system-ui, sans-serif;
+  --font-display: Montserrat, Inter, sans-serif;
+
+  --color-bg: #fafafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f5f8;
+  --color-surface-strong: #eaecef;
+  --color-border: rgba(60, 66, 87, 0.12);
+  --color-border-strong: rgba(60, 66, 87, 0.2);
+  --color-divider: rgba(60, 66, 87, 0.08);
+
+  --color-heading: #1a1f36;
+  --color-text: #3c4257;
+  --color-text-secondary: #4f566b;
+  --color-text-muted: #68737d;
+  --color-disabled: #a2a9b0;
+
+  --color-primary: #505cfd;
+  --color-primary-hover: #3b46d1;
+  --color-primary-soft: #eef0ff;
+  --color-primary-strong: #2530b0;
+
+  --color-success-soft: #eaf8f1;
+  --color-success: #156b42;
+  --color-success-border: #a3e3c4;
+  --color-warning-soft: #fff6e5;
+  --color-warning: #945b00;
+  --color-warning-accent: #d98b16;
+  --color-danger-soft: #fdecec;
+  --color-danger: #b92525;
+  --color-danger-accent: #d64545;
+  --color-danger-border: #f8b4b4;
+  --color-info-accent: #3478d4;
+
+  --color-source-outbound: #505cfd;
+  --color-source-inbound: #9c43fe;
+  --color-source-referral: #10b981;
+  --color-source-partner: #f59e0b;
+
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  --shadow-menu: 0 0 0 1px rgba(60, 66, 87, 0.08), 0 15px 35px 0 rgba(60, 66, 87, 0.12);
+}
+
+/* Indexnine Design System v1.0 token names (docs/UI.md), aliased to the values above. */
+:root {
+  --brand-primary: #505cfd;
+  --brand-primary-hover: #4652e8;
+  --brand-primary-active: #3b46d1;
+  --brand-deep: #2530b0;
+  --brand-primary-soft: #eef0ff;
+  --brand-purple: #9c43fe;
+  --neutral-0: #ffffff;
+  --neutral-25: #fafafc;
+  --neutral-50: #f4f5f8;
+  --neutral-100: #eaecef;
+  --neutral-500: #68737d;
+  --neutral-700: #3c4257;
+  --neutral-900: #1a1f36;
+  --success-fg: #156b42; --success-bg: #eaf8f1;
+  --warning-fg: #945b00; --warning-bg: #fff6e5;
+  --error-fg: #b92525; --error-bg: #fdecec;
+  --info-fg: #1d58a8; --info-bg: #eaf2fd;
+  --viz-1: #505cfd; --viz-2: #9c43fe; --viz-3: #10b981; --viz-4: #f59e0b; --viz-5: #ef4444; --viz-6: #06b6d4;
+}

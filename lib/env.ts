@@ -1,0 +1,22 @@
+import 'server-only';
+
+/**
+ * Server environment. Keys stay on the server (ARCHITECTURE.md "Security and privacy").
+ * Supabase renamed its keys (publishable/secret); both the new and legacy names are accepted (DECISIONS D22).
+ */
+function req(name: string, ...fallbacks: string[]): string {
+  for (const n of [name, ...fallbacks]) {
+    const v = process.env[n];
+    if (v) return v;
+  }
+  throw new Error(`Missing environment variable ${name}${fallbacks.length ? ` (or ${fallbacks.join(', ')})` : ''}. See .env.example.`);
+}
+
+export const serverEnv = {
+  supabaseUrl: () => req('NEXT_PUBLIC_SUPABASE_URL'),
+  supabasePublishableKey: () => req('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+  supabaseSecretKey: () => req('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY'),
+  allowedEmailDomain: () => (process.env.ALLOWED_EMAIL_DOMAIN || 'indexnine.com').toLowerCase(),
+  appUrl: () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  devLogin: () => process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production',
+};

@@ -24,6 +24,16 @@ Add a row for every small decision you make. Ask the team before changing anythi
 | D18 | KPI | Decided | Rank 4 (Sales and Marketing), 5 (Business growth), 6 (External content) | 29 Nov |
 | D19 | Website | Decided | WordPress; Content Studio creates drafts via WordPress REST API with an application password (after the hackathon) | 29 Nov |
 | D20 | C-level inboxes | Decided | Not connected; their activity is captured via colleagues' calendars, campaign sender mailboxes, and optional BCC logging | 29 Nov |
+| D21 | Local dev sign-in | Decided (small) | Email + password sign-in for synthetic users in `scripts/dev-users.sql`, only when `NEXT_PUBLIC_DEV_LOGIN=true` and not in production; lets roles and RLS be tested without Google OAuth credentials. Hosted projects use Google only | 29 Nov |
+| D22 | Supabase key names | Decided (small) | Accept the new `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` and the legacy `ANON_KEY` / `SERVICE_ROLE_KEY` names | 29 Nov |
+| D23 | Kill switch permissions | Decided (small) | Any member can turn it ON (safety first); only admin or manager can turn it OFF; both write `events`. ON freezes queued `touches` | 29 Nov |
+| D24 | Seed domains | Decided (small) | Every synthetic company uses the reserved `.example` TLD so no seeded domain can belong to a real company | 29 Nov |
+| D25 | OutSystems core question stage | Decided (small) | `runs_outsystems` runs at stage 1 (careers scrape + Apollo technologies + one search) so stage 2 never spends on accounts with no platform evidence | 29 Nov |
+| D26 | Home routing | Decided (small) | First match: manager, campaigns, content, design (Content Home until a Design queue exists), seller, leadership; admin-only users get the Manager Home; no role → `/no-access` | 29 Nov |
+| D27 | Cost visibility | Decided (small) | `spend_ledger` and `budgets` are admin-only by RLS; `research_answers.cost` is hidden by column grant and read server-side for admins only | 29 Nov |
+| D28 | KPI source | Decided (small) | KPI funnel counts `events` of kinds `kpi.signal`, `kpi.icp_qualified`, `kpi.contacted`, `kpi.engaged`, `kpi.meeting`, `kpi.qualified_outcome`; past waves 1 and 2 are seeded as the baseline (MOCK) | 29 Nov |
+| D29 | Allowed domain | Decided (small) | Enforced three times: Google `hd` hint, `/auth/callback` check against `ALLOWED_EMAIL_DOMAIN`, and an `auth.users` trigger reading `system_state.allowed_email_domain` | 29 Nov |
+| D30 | Roles for new users | Decided (small) | New users get no role; an admin grants one (`npm run grant-role` or Admin screen). Users without a role see nothing (RLS) | 29 Nov |
 
 ## Open questions
 - Written confirmation from organisers: pre-built code allowed; can a non-participant (Omkar) contribute code?

@@ -1,11 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ConfidenceIndicator } from '@/components/ConfidenceIndicator';
-import { PageHeader } from '@/components/PageHeader';
-import { SectionCard } from '@/components/SectionCard';
 import { StatusBadge } from '@/components/StatusBadge';
-import { Tabs } from '@/components/Tabs';
-import { Tag } from '@/components/Tag';
+import { Pill, S } from '@/components/design';
 import { AccountActions, DealPanel } from '@/components/crm/AccountActions';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
@@ -17,6 +14,7 @@ const TABS = [
   { key: 'timeline', label: 'Timeline' },
   { key: 'people', label: 'People and committee' },
   { key: 'signals', label: 'Signals' },
+  { key: 'warm', label: 'Warm paths' },
   { key: 'research', label: 'Research' },
   { key: 'campaigns', label: 'Campaigns and gates' },
 ];
@@ -32,7 +30,7 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
   if (!a) notFound();
   const [{ data: locks }, { data: acts }, { data: people }, { data: signals }, { data: answers }, { data: deals }, { data: ca }, { data: offers }, { data: owner }, { data: drafts }, { data: billing }, { data: parent }] = await Promise.all([
     db.from('account_locks').select('lock_type, held_by, until').eq('account_id', id),
-    db.from('activities').select('id, kind, direction, summary, occurred_at, author').eq('account_id', id).order('occurred_at', { ascending: false }).limit(50),
+    db.from('activities').select('id, kind, direction, summary, occurred_at, author, source_ref').eq('account_id', id).order('occurred_at', { ascending: false }).limit(50),
     db.from('people').select('id, full_name, title, committee_role, email, email_status, status').eq('account_id', id),
     db.from('signals').select('id, kind, summary, source_url, detected_at, status').eq('account_id', id).order('detected_at', { ascending: false }),
     db.from('research_answers').select('question_key, value, quote, source_url, confidence, author, overridden_by, retrieved_at, campaign_id').eq('account_id', id),
@@ -51,43 +49,56 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
   const writer = can.operate(user.roles) || user.roles.includes('seller');
   const { data: gates } = ca?.length ? await db.from('gate_results').select('campaign_id, gate, result, reason, run_at').eq('account_id', id).order('run_at', { ascending: false }) : { data: [] as never[] };
 
+  const offerNames = [...new Set([...((ca ?? []) as { campaigns: unknown }[]).map(() => null), ...(deals ?? []).map((d) => offers?.find((o) => o.id === d.offer_id)?.name)].filter(Boolean))];
+  const LIFE: Record<string, string> = { 'Open opportunity': 'primary', Engaged: 'primary', 'Current client': 'success', 'Past client': 'warning', Target: 'neutral', Excluded: 'danger' };
+  const fmtWhen = (iso: string) => { const d = new Date(iso); const today = new Date(); return d.toDateString() === today.toDateString() ? `Today ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  const DOT: Record<string, string> = { meeting: '#10b981', email: '#505cfd', referral: '#9c43fe', note: '#9c43fe', visit: '#06b6d4', call: '#505cfd', chat: '#06b6d4', post: '#f59e0b' };
+
   return (
-    <main style={{ flex: '1 1 480px', minWidth: 0, maxWidth: 1240, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="crumbs"><Link href={routes.crmAccounts}>CRM</Link> › <Link href={routes.crmAccounts}>Accounts</Link> › {a.name}</div>
-      <PageHeader
-        title={a.name}
-        subtitle={`${a.domain} · ${a.industry ?? 'industry unknown'} · ${a.employees ?? '?'} people · ${a.region ?? a.country ?? ''}${a.revenue_usd ? ` · revenue $${Math.round(a.revenue_usd / 1e6)}M (${a.revenue_source_kind === 'public' ? 'public source' : 'Apollo estimate'})` : ''}${parent ? ` · subsidiary of ${parent.name}` : ''}${a.is_synthetic ? ' · synthetic' : ''}`}
-        actions={writer ? <AccountActions accountId={id} /> : null}
-      />
-      <div className="row">
-        <Tag tone="primary">{a.lifecycle}</Tag>
-        {a.tier && <Tag tone="neutral">Tier {a.tier}</Tag>}
-        <Tag tone="muted">Owner: {owner?.full_name ?? 'unassigned'}</Tag>
-        {lock ? <StatusBadge status="blocked" label={`Lock: ${lockReason(lock)}, cold outbound paused`} /> : <Tag tone="success">No lock</Tag>}
-        {billing?.[0] && <Tag tone="muted">Last billed {new Date(billing[0].period).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</Tag>}
+    <main style={{ ...S.main, gap: 16 }}>
+      <div><Link href={routes.crmAccounts} style={{ fontSize: 13 }}>CRM / Accounts</Link></div>
+      <div style={{ marginTop: -8 }}>
+        <h1 style={{ ...S.h1, margin: '0 0 4px' }}>{a.name}</h1>
+        <p style={{ ...S.muted, margin: 0, fontSize: 14 }}>{a.domain} · {a.industry ?? 'industry unknown'} · {a.employees ?? '?'} people · {a.region ?? a.country ?? ''}{a.revenue_usd ? ` · revenue $${Math.round(a.revenue_usd / 1e6)}M (${a.revenue_source_kind === 'public' ? 'public source' : 'Apollo estimate'})` : ''}{parent ? ` · subsidiary of ${parent.name}` : ''}</p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+          <Pill tone={LIFE[a.lifecycle] ?? 'neutral'}>{a.lifecycle}</Pill>
+          {offerNames.map((o) => <Pill key={o} tone="neutral">{o}</Pill>)}
+          {a.tier && <Pill tone="neutral">Tier {a.tier}</Pill>}
+          <Pill tone="neutral">Owner: {owner?.full_name?.split(' ')[0] ?? 'unassigned'}</Pill>
+          {lock ? <Pill tone="warning">Lock: {lockReason(lock).toLowerCase()}, cold outbound paused</Pill> : null}
+          {billing?.[0] && <Pill tone="neutral">Last billed {new Date(billing[0].period).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</Pill>}
+        </div>
+        {writer && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><AccountActions accountId={id} /></div>}
       </div>
-      <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
-        <div className="stack" style={{ flex: '999 1 520px', gap: 16, minWidth: 0 }}>
-          <SectionCard title="Brief" subtitle="Assembled from signals, the timeline and deals. Nothing typed by hand.">
-            <dl className="kv" style={{ marginTop: 10 }}>
-              <dt>Why now</dt><dd>{liveSignal ? <>{liveSignal.summary} ({Math.floor((Date.now() - new Date(liveSignal.detected_at).getTime()) / 864e5)} days ago){liveSignal.source_url && <> · <a href={liveSignal.source_url} target="_blank" rel="noopener noreferrer">source</a></>}</> : 'No live signal under 60 days'}</dd>
-              <dt>Last touch</dt><dd>{lastTouch ? `${lastTouch.summary} (${new Date(lastTouch.occurred_at).toLocaleDateString()})` : 'None'}</dd>
-              <dt>Next step</dt><dd>{openDeal?.next_step ?? (drafts?.find((d) => d.status === 'pending_approval') ? <Link href={inboxItemPath(drafts.find((d) => d.status === 'pending_approval')!.id)}>Draft waiting in the Inbox</Link> : 'None set')}</dd>
-            </dl>
-          </SectionCard>
-          <Tabs tabs={TABS} active={tab} base={`/crm/accounts/${id}`} />
-          {tab === 'timeline' && (
-            <div className="card">
-              <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                {(acts ?? []).map((x) => (
-                  <li key={x.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--color-divider)', fontSize: 13 }}>
-                    <span className="muted-sm">{new Date(x.occurred_at).toLocaleString()} · {x.kind}{x.direction ? ` ${x.direction}` : ''}{x.author?.startsWith('claude') ? ' · via Claude' : ''}</span>
-                    <div>{x.summary}</div>
-                  </li>
-                ))}
-                {!acts?.length && <li className="muted">No activity yet.</li>}
-              </ol>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: '999 1 520px', gap: 16, minWidth: 0 }}>
+          <section aria-label="Brief" style={{ border: '1px solid #c7ccfb', background: '#f7f8ff', borderRadius: 8, padding: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <h2 style={{ ...S.h2, fontSize: 16 }}>Brief</h2>
+              <span style={{ ...S.muted, fontSize: 12 }}>assembled from email, calendar, signals and research</span>
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16, marginTop: 10, fontSize: 13, lineHeight: '20px' }}>
+              <div><strong style={{ color: '#1a1f36' }}>Why now</strong><div>{liveSignal ? <>{liveSignal.summary} {Math.floor((Date.now() - new Date(liveSignal.detected_at).getTime()) / 864e5)} days ago{liveSignal.source_url && <> · <a href={liveSignal.source_url} target="_blank" rel="noopener noreferrer">source</a></>}</> : 'No live signal under 60 days.'}</div></div>
+              <div><strong style={{ color: '#1a1f36' }}>Last touch</strong><div>{lastTouch ? `${lastTouch.summary} (${fmtWhen(lastTouch.occurred_at)}).` : 'None yet.'}</div></div>
+              <div><strong style={{ color: '#1a1f36' }}>Next step</strong><div>{openDeal?.next_step ?? (drafts?.find((d) => d.status === 'pending_approval') ? <Link href={inboxItemPath(drafts.find((d) => d.status === 'pending_approval')!.id)}>Draft waiting in the Inbox</Link> : 'None set.')}</div></div>
+            </div>
+          </section>
+          <nav aria-label="Account sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid rgba(60,66,87,.12)', flexWrap: 'wrap' }}>
+            {TABS.map((t) => (
+              <Link key={t.key} href={`/crm/accounts/${id}?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? '#505cfd' : 'transparent'}`, color: t.key === tab ? '#2530b0' : '#4f566b', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.key === 'people' ? `People · ${people?.length ?? 0}` : t.label}</Link>
+            ))}
+          </nav>
+          {tab === 'timeline' && (
+            <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {(acts ?? []).map((x) => (
+                <li key={x.id} style={{ display: 'grid', gridTemplateColumns: '96px 22px 1fr', gap: 4, fontSize: 13 }}>
+                  <span style={S.muted}>{fmtWhen(x.occurred_at)}</span>
+                  <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: DOT[x.kind] ?? '#68737d', marginTop: 5 }} />
+                  <span><strong style={{ color: '#1a1f36' }}>{x.summary}</strong><div style={S.muted}>{x.source_ref && !/^(touch|reply):|^(seed|manual|mcp)$/.test(x.source_ref) ? x.source_ref : `${x.kind.charAt(0).toUpperCase() + x.kind.slice(1)}${x.direction === 'in' ? ', inbound' : ''}`}{x.author?.startsWith('claude') ? ' · via Claude' : ''}</div></span>
+                </li>
+              ))}
+              {!acts?.length && <li style={S.muted}>No activity yet.</li>}
+            </ol>
           )}
           {tab === 'people' && (
             <div className="card table-wrap" style={{ padding: 0 }}>
@@ -103,6 +114,13 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
                 {(signals ?? []).map((s) => <li key={s.id}><StatusBadge status={s.status} /> {s.kind.replace('_', ' ')} · {s.summary} · {new Date(s.detected_at).toLocaleDateString()} {s.source_url && <a href={s.source_url} target="_blank" rel="noopener noreferrer">source</a>}</li>)}
                 {!signals?.length && <li className="muted">No signals.</li>}
               </ul>
+            </div>
+          )}
+          {tab === 'warm' && (
+            <div className="card" style={{ ...S.card, padding: 16, fontSize: 13 }}>
+              {lock?.lockType === 'referral' ? <p style={{ margin: 0 }}><strong style={{ color: '#1a1f36' }}>{lock.heldBy}</strong> is introducing us. Cold outbound is paused while the referral is in progress.</p>
+                : lock?.lockType === 'partner' ? <p style={{ margin: 0 }}>Owned by <strong style={{ color: '#1a1f36' }}>{lock.heldBy}</strong>{lock.until ? ` until ${new Date(lock.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}. Work through the partner.</p>
+                : <p style={{ margin: 0, color: '#68737d' }}>No warm path recorded. Referral matching (colleagues, clients, past-client champions) arrives with the Referrals engine.</p>}
             </div>
           )}
           {tab === 'research' && (

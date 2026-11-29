@@ -65,3 +65,20 @@ export async function updateDeal(dealId: string, patch: { stage?: (typeof STAGES
     return fail(e);
   }
 }
+
+const accountInput = z.object({ name: z.string().min(2), domain: z.string().min(3), industry: z.string().nullable(), employees: z.number().int().positive().nullable(), country: z.string().nullable() });
+export async function createAccount(input: z.input<typeof accountInput>): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  try {
+    await requireRole(can.operate);
+    const v = accountInput.parse(input);
+    const domain = v.domain.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+    const db = await createClient();
+    const us = /united states|^us$|usa/i.test(v.country ?? '');
+    const { data, error } = await db.from('accounts').insert({ name: v.name, domain, industry: v.industry, employees: v.employees, country: v.country, region: us ? 'US' : v.country, source: 'Manual', lifecycle: 'Target' }).select('id').single();
+    if (error) throw new Error(error.message.includes('duplicate') ? `An account with domain ${domain} already exists.` : error.message);
+    revalidatePath('/crm/accounts');
+    return { ok: true, id: data.id };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}

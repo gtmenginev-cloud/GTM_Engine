@@ -11,14 +11,15 @@
     "db:start": "supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor,mailpit",
     "db:stop": "supabase stop",
     "db:seed:generate": "tsx supabase/seed/generate.ts > supabase/seed.sql",
-    "db:reset": "supabase db reset && scripts/psql-local.sh -q < scripts/dev-users.sql",
+    "db:reset": "supabase db reset && scripts/psql-local.sh -q < scripts/dev-users.sql && npm run -s db:demo",
     "db:dev-users": "scripts/psql-local.sh -q < scripts/dev-users.sql",
     "test:rls": "scripts/psql-local.sh -q < tests/rls.test.sql 2>&1 | grep -E \"PASS|FAIL|ERROR\"",
     "grant-role": "tsx scripts/grant-role.ts",
     "test:unit": "tsx --conditions=react-server --test tests/unit/*.test.ts",
     "test:integration": "tsx --conditions=react-server --test --test-concurrency=1 tests/integration/*.test.ts",
     "gmail:auth": "tsx scripts/gmail-auth.ts",
-    "evals": "tsx --conditions=react-server evals/run.ts"
+    "evals": "tsx --conditions=react-server evals/run.ts",
+    "db:demo": "tsx --conditions=react-server scripts/demo/load.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

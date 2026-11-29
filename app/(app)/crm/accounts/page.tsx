@@ -1,58 +1,105 @@
 import Link from 'next/link';
-import { PageHeader } from '@/components/PageHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { Btn, PageTitle, Pill, S } from '@/components/design';
+import { NewAccountButton } from '@/components/crm/NewAccount';
+import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
-import { accountPath } from '@/lib/routes';
+import { accountPath, routes } from '@/lib/routes';
 
 export const metadata = { title: 'Accounts · GTM Engine' };
-const VIEWS = ['All', 'Target', 'Engaged', 'Open opportunity', 'Current client', 'Past client', 'Lost', 'Partner', 'Excluded'];
+const VIEWS = ['All', 'Target', 'Engaged', 'Open opportunity', 'Current client', 'Past client', 'Excluded'];
+const LIFE_TONE: Record<string, string> = { 'Open opportunity': 'primary', Engaged: 'primary', 'Current client': 'success', 'Past client': 'warning', Target: 'neutral', Excluded: 'danger', Lost: 'neutral', Partner: 'neutral', Competitor: 'danger' };
+const ago = (iso: string | null) => {
+  if (!iso) return 'Never';
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+};
 
+/** CRM accounts (design/screens/CRM-Accounts.dc.html). Lifecycle updates itself from deals, billing and replies. */
 export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
-  await requireUser();
+  const user = await requireUser();
   const sp = await props.searchParams;
   const q = typeof sp.q === 'string' ? sp.q : '';
   const lifecycle = typeof sp.lifecycle === 'string' ? sp.lifecycle : 'All';
   const page = Math.max(1, Number(sp.page ?? 1));
   const db = await createClient();
-  let query = db.from('accounts').select('id, name, domain, industry, employees, region, lifecycle, tier, is_synthetic, account_locks(lock_type, until)', { count: 'exact' }).order('name').range((page - 1) * 50, page * 50 - 1);
+  let query = db.from('accounts').select('id, name, domain, industry, employees, region, country, lifecycle, tier, source, owner_user_id, revenue_source_kind, updated_at, account_locks(lock_type, held_by, until)', { count: 'exact' })
+    .order('source', { ascending: true }).order('name').range((page - 1) * 50, page * 50 - 1);
   if (q) query = query.or(`name.ilike.%${q.replace(/[,()]/g, '')}%,domain.ilike.%${q.replace(/[,()]/g, '')}%`);
   if (lifecycle !== 'All') query = query.eq('lifecycle', lifecycle);
-  const { data, count } = await query;
+  const [{ data, count }, { data: all }, { data: profiles }] = await Promise.all([
+    query, db.from('accounts').select('lifecycle, name'), db.from('profiles').select('user_id, full_name'),
+  ]);
+  const ids = (data ?? []).map((a) => a.id);
+  const [{ data: acts }, { data: ca }, { data: deals }, { data: bill }, { data: verified }] = await Promise.all([
+    ids.length ? db.from('activities').select('account_id, kind, direction, occurred_at').in('account_id', ids).order('occurred_at', { ascending: false }) : Promise.resolve({ data: [] as never[] }),
+    ids.length ? db.from('campaign_accounts').select('account_id, campaigns(offers(name))').in('account_id', ids) : Promise.resolve({ data: [] as never[] }),
+    ids.length ? db.from('deals').select('account_id, offers(name)').in('account_id', ids) : Promise.resolve({ data: [] as never[] }),
+    ids.length ? db.from('billing_records').select('account_id, period').in('account_id', ids).order('period', { ascending: false }) : Promise.resolve({ data: [] as never[] }),
+    ids.length ? db.from('people').select('account_id, enriched_at').in('account_id', ids).eq('email_status', 'verified') : Promise.resolve({ data: [] as never[] }),
+  ]);
+  const counts = (all ?? []).reduce<Record<string, number>>((m, a) => ({ ...m, [a.lifecycle]: (m[a.lifecycle] ?? 0) + 1 }), {});
+  const dupes = Object.values((all ?? []).reduce<Record<string, number>>((m, a) => ({ ...m, [a.name.toLowerCase()]: (m[a.name.toLowerCase()] ?? 0) + 1 }), {})).filter((n) => n > 1).length;
+  const verifiedPct = Math.round((new Set((verified ?? []).map((v) => v.account_id)).size / Math.max(1, ids.length)) * 100);
   const href = (o: Record<string, string | number>) => `/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])) })}`;
+  const month = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'short' });
+
   return (
-    <main style={{ flex: '1 1 480px', minWidth: 0, maxWidth: 1240, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <PageHeader title="Accounts" subtitle="Lifecycle updates itself from deals, billing and replies. Synthetic data." />
-      <form className="row" method="get">
-        <input className="input" name="q" defaultValue={q} placeholder="Search name or domain" style={{ maxWidth: 320 }} />
+    <main style={S.main}>
+      <PageTitle title="Accounts" sub={`${(all ?? []).length} accounts · ${verifiedPct}% verified on this page · updates itself from email, calendar, billing, enrichment and site visits`}
+        actions={can.operate(user.roles) ? <><Btn href={routes.outboundProspect}>Import</Btn><Btn disabled>{`Merge ${dupes} duplicates`}</Btn><NewAccountButton /></> : null} />
+      <form method="get" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: -4 }}>
+        {VIEWS.map((v) => (
+          <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} aria-current={v === lifecycle ? 'page' : undefined}
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, padding: '0 12px', borderRadius: 5, font: '600 13px Inter,sans-serif', background: v === lifecycle ? '#eef0ff' : '#f4f5f8', color: v === lifecycle ? '#2530b0' : '#4f566b' }}>
+            {v} <span style={{ fontWeight: 500, marginLeft: 6 }}>{v === 'All' ? (all ?? []).length : counts[v] ?? 0}</span>
+          </Link>
+        ))}
         <input type="hidden" name="lifecycle" value={lifecycle} />
-        <button className="btn btn--secondary" type="submit">Search</button>
+        <input className="input" name="q" defaultValue={q} placeholder="Filter by name or domain" style={{ maxWidth: 220, marginLeft: 'auto' }} aria-label="Filter accounts" />
       </form>
-      <nav aria-label="Saved views" className="row">
-        {VIEWS.map((v) => <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} className={`btn btn--sm ${v === lifecycle ? 'btn--primary' : 'btn--secondary'}`}>{v}</Link>)}
-      </nav>
-      <div className="card table-wrap" style={{ padding: 0 }}>
-        <table className="table">
-          <thead><tr><th scope="col">Account</th><th scope="col">Industry</th><th scope="col">Employees</th><th scope="col">Region</th><th scope="col">Lifecycle</th><th scope="col">Lock</th></tr></thead>
+      <div className="card" style={{ ...S.card, overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1000 }}>
+          <thead><tr>{['Account', 'Lifecycle', 'Offering interest', 'Tier', 'Owner', 'Lock', 'Last touch', 'Source', 'Data'].map((h) => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
           <tbody>
             {(data ?? []).map((a) => {
-              const lock = ([] as { lock_type: string; until: string | null }[]).concat((a.account_locks ?? []) as never).find((l) => l.lock_type !== 'none' && (!l.until || new Date(l.until) > new Date()));
+              const lock = ([] as { lock_type: string; held_by: string | null; until: string | null }[]).concat((a.account_locks ?? []) as never).find((l) => l.lock_type !== 'none' && (!l.until || new Date(l.until) > new Date()));
+              const lockText = lock ? (lock.lock_type === 'referral' ? 'Referral in progress' : lock.lock_type === 'partner' ? `Partner-owned to ${new Date(lock.until!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : lock.lock_type === 'client' ? 'Client' : lock.lock_type) : a.lifecycle === 'Excluded' ? 'Anti-ICP' : 'None';
+              const offers = [...new Set([
+                ...((ca ?? []) as { account_id: string; campaigns: unknown }[]).filter((x) => x.account_id === a.id).map((x) => (x.campaigns as { offers: { name: string } } | null)?.offers?.name),
+                ...((deals ?? []) as { account_id: string; offers: unknown }[]).filter((x) => x.account_id === a.id).map((x) => (x.offers as { name: string } | null)?.name),
+              ].filter(Boolean))];
+              const last = ((acts ?? []) as { account_id: string; kind: string; direction: string | null; occurred_at: string }[]).find((x) => x.account_id === a.id && x.kind !== 'note');
+              const lastBill = ((bill ?? []) as { account_id: string; period: string }[]).find((b) => b.account_id === a.id);
+              const ver = ((verified ?? []) as { account_id: string; enriched_at: string | null }[]).filter((v) => v.account_id === a.id).map((v) => v.enriched_at).filter(Boolean).sort().pop() ?? null;
+              const data2 = a.lifecycle === 'Current client' && lastBill ? { t: `Billing active (${month(lastBill.period)})`, c: '#945b00' }
+                : a.lifecycle === 'Past client' && lastBill ? { t: `Billing stopped ${month(lastBill.period)}`, c: '#945b00' }
+                : a.lifecycle === 'Excluded' && (a.employees ?? 0) < 50 ? { t: 'Too small', c: '#945b00' }
+                : a.revenue_source_kind === 'apollo' ? { t: 'Revenue unconfirmed', c: '#945b00' }
+                : ver ? { t: `Verified ${ago(ver).toLowerCase()}`, c: '#156b42' } : { t: 'Not verified', c: '#68737d' };
               return (
                 <tr key={a.id}>
-                  <td><Link href={accountPath(a.id)} style={{ fontWeight: 600 }}>{a.name}</Link><div className="muted-sm">{a.domain}</div></td>
-                  <td>{a.industry}</td><td>{a.employees}</td><td>{a.region}</td><td>{a.lifecycle}</td>
-                  <td>{lock ? <StatusBadge status="blocked" label={`${lock.lock_type} lock`} /> : '-'}</td>
+                  <td style={S.td}><Link href={accountPath(a.id)} style={{ fontWeight: 600 }}>{a.name}</Link><div style={{ ...S.muted, fontSize: 12 }}>{a.industry} · {a.employees ?? '?'} · {a.country === 'United States' ? 'US' : a.country === 'United Kingdom' ? 'UK' : a.country ?? a.region}</div></td>
+                  <td style={S.td}><Pill tone={LIFE_TONE[a.lifecycle] ?? 'neutral'}>{a.lifecycle}</Pill></td>
+                  <td style={S.td}>{offers.join(', ') || '-'}</td>
+                  <td style={S.td}>{a.tier ?? '-'}</td>
+                  <td style={S.td}>{profiles?.find((p) => p.user_id === a.owner_user_id)?.full_name?.split(' ')[0] ?? (lock?.lock_type === 'partner' ? lock.held_by : '-')}</td>
+                  <td style={{ ...S.td, fontWeight: lockText === 'None' ? 400 : 600, color: lockText === 'None' ? '#3c4257' : '#945b00' }}>{lockText}</td>
+                  <td style={S.td}>{last ? `${last.kind === 'meeting' ? 'Meeting' : last.kind === 'email' ? 'Email' : last.kind.charAt(0).toUpperCase() + last.kind.slice(1)} ${ago(last.occurred_at).toLowerCase()}` : 'Never'}</td>
+                  <td style={S.td}>{a.source === 'seed' ? 'Import' : a.source}</td>
+                  <td style={{ ...S.td, color: data2.c }}>{data2.t}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <div className="row muted-sm">
-        {count ?? 0} accounts · page {page}
+      <div style={{ display: 'flex', gap: 12, ...S.muted }}>
+        {count ?? 0} in this view · page {page}
         {page > 1 && <Link href={href({ page: page - 1 })}>Previous</Link>}
         {(count ?? 0) > page * 50 && <Link href={href({ page: page + 1 })}>Next</Link>}
       </div>
+      <p style={{ ...S.muted, margin: 0 }}>Lifecycle changes on its own: a won deal makes a Current client; billing stopping makes a Past client; an interested reply or meeting makes Engaged. Demo data, synthetic.</p>
     </main>
   );
 }

@@ -25,9 +25,10 @@ export function Sidebar({ home, counts, credits }: { home: string; counts: Sideb
       label: 'ENGINES',
       items: [
         { label: 'Content Studio', href: routes.contentStudio, match: (x) => x.startsWith('/content') },
-        { label: 'Inbound', href: routes.inbound, match: (x) => x.startsWith('/inbound') },
+        // Inbound and Referrals are static roadmap screens (D42); their badges match those screens' sample data.
+        { label: 'Inbound', href: routes.inbound, match: (x) => x.startsWith('/inbound'), badge: 3 },
         { label: 'Outbound', href: routes.outboundCampaigns, match: (x) => x.startsWith('/outbound') },
-        { label: 'Referrals', href: routes.referrals, match: (x) => x.startsWith('/referrals') },
+        { label: 'Referrals', href: routes.referrals, match: (x) => x.startsWith('/referrals'), badge: 2 },
       ],
     },
     {
@@ -80,13 +81,12 @@ export function Sidebar({ home, counts, credits }: { home: string; counts: Sideb
       ))}
       {credits && (
         <div className="sidebar__credits">
-          <strong className="strong">Spend this month</strong> · admins only
+          <strong className="strong">Apollo credits</strong> · admins only
           <br />
-          Apollo {credits.apolloUsed.toLocaleString()} of {credits.apolloLimit.toLocaleString()} credits
+          {(credits.apolloLimit - credits.apolloUsed).toLocaleString()} of {credits.apolloLimit.toLocaleString()} left · this month
           <br />
-          Firecrawl {credits.firecrawlUsed.toLocaleString()} of {credits.firecrawlLimit.toLocaleString()} credits
-          <br />
-          Gemini ${credits.geminiUsd.toFixed(2)} of ${credits.geminiLimitUsd.toFixed(0)}
+          {credits.apolloUsed.toLocaleString()} used
+          <div style={{ marginTop: 6 }}>Firecrawl {credits.firecrawlUsed.toLocaleString()} of {credits.firecrawlLimit.toLocaleString()} · Gemini ${credits.geminiUsd.toFixed(2)} of ${credits.geminiLimitUsd.toFixed(0)}</div>
         </div>
       )}
     </nav>

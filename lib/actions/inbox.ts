@@ -143,3 +143,23 @@ export async function simulateReply(touchId: string, text: string): Promise<R<{ 
     return fail(e);
   }
 }
+
+/** "Approve N similar after review": approves every other draft in the same cohort whose guards all pass. */
+export async function approveSimilar(artifactId: string): Promise<R<{ approved: number; skipped: number }>> {
+  try {
+    const user = await requireUser();
+    const admin = createAdminClient();
+    const { data: a } = await admin.from('artifacts').select('cohort').eq('id', artifactId).single();
+    const { data: peers } = await admin.from('artifacts').select('id, approvals!inner(approver_user_id, state)').eq('cohort', a?.cohort ?? '').eq('status', 'pending_approval').eq('approvals.state', 'pending').neq('id', artifactId);
+    let approved = 0, skipped = 0;
+    for (const p of peers ?? []) {
+      const ap = (p.approvals as unknown as { approver_user_id: string | null }[])[0];
+      if (!(await canApprove(user.id, ap?.approver_user_id ?? null))) { skipped++; continue; }
+      const r = await approveDraft(p.id);
+      if (r.ok) approved++; else skipped++;
+    }
+    return { ok: true, approved, skipped };
+  } catch (e) {
+    return fail(e);
+  }
+}

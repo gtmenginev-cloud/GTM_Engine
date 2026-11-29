@@ -12,7 +12,7 @@ const base = process.env.SMOKE_URL ?? 'http://localhost:3000';
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${msg}`); if (!ok) process.exitCode = 1; };
 
-const { data: camp } = await db.from('campaigns').select('id').eq('name', 'FinTech wave 3').single();
+const { data: camp } = await db.from('campaigns').select('id').eq('name', 'OutSystems Exit · wave 3').single();
 const campaignId = camp!.id as string;
 await db.from('system_state').update({ kill_switch: false, jobs_paused: false }).eq('singleton', true);
 
@@ -57,7 +57,7 @@ await page.waitForURL(/\/home\//);
 // Edit draft 1 to add a made-up percentage → proof lock fails.
 const art1 = (await db.from('artifacts').select('id').eq('account_id', a1).single()).data!.id;
 await page.goto(`${base}/inbox?item=${art1}`);
-check(await page.getByText('All guards passed.', { exact: false }).first().isVisible(), 'clean draft shows all guards passed');
+check(await page.getByText('All guards passed').first().isVisible(), 'clean draft shows all guards passed');
 await page.getByRole('button', { name: 'Edit' }).click();
 const body = await page.locator('textarea').inputValue();
 await page.locator('textarea').fill(body.replace('Would a', 'Teams like yours see 47% faster releases. Would a'));

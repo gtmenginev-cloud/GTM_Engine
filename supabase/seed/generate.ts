@@ -12,7 +12,6 @@ import {
   AI_TESTING_CU_SUBCAMPAIGN_RECIPE,
   AI_TESTING_OFFER_RECIPE,
   OUTSYSTEMS_CAMPAIGN_RECIPE,
-  OUTSYSTEMS_FINTECH_SUBCAMPAIGN_RECIPE,
   OUTSYSTEMS_OFFER_RECIPE,
 } from '../../lib/research/starter-recipes';
 import { BANNED_PHRASES } from '../../lib/guards/banned-phrases';
@@ -70,8 +69,8 @@ function insert(table: string, rows: Record<string, Val>[]) {
   }
 }
 
-// ---------------------------------------------------------------- vocab (all fictional)
-const PREFIX = ['North', 'Blue', 'Iron', 'Silver', 'Cedar', 'Harbor', 'Summit', 'Lumen', 'Granite', 'Maple', 'Atlas', 'Beacon', 'Copper', 'Delta', 'Ember', 'Falcon', 'Juniper', 'Keystone', 'Lake', 'Meridian', 'Oak', 'Pioneer', 'Quarry', 'River', 'Sable', 'Tidewater', 'Union', 'Vista', 'Willow', 'Zephyr', 'Prairie', 'Canyon', 'Aspen', 'Bright', 'Clear', 'Evergreen', 'Fair', 'Golden', 'High', 'Open'];
+// ---------------------------------------------------------------- vocab (all fictional; whimsical prefixes so generated names read as demo names)
+const PREFIX = ['Nutmeg', 'Bluet', 'Inkwell', 'Sorrel', 'Cedarbrook', 'Heron', 'Saffron', 'Lumen', 'Granite', 'Maplewisp', 'Alder', 'Bramble', 'Copperleaf', 'Dapple', 'Ember', 'Fennel', 'Juniper', 'Kettle', 'Lakeshore', 'Moonbeam', 'Oakmoss', 'Puffin', 'Quill', 'Riverbend', 'Sable', 'Tidepool', 'Umber', 'Vista', 'Willowby', 'Zephyr', 'Prairiedog', 'Canyonlark', 'Aspenleaf', 'Brindle', 'Clover', 'Evergreen', 'Ferro', 'Gossamer', 'Hazel', 'Otter'];
 const CORE = { FinTech: ['Lending', 'Pay', 'Ledger', 'Capital', 'Wallet', 'Credit'], PropTech: ['Homes', 'Lease', 'Realty', 'Spaces', 'Property'], Logistics: ['Freight', 'Fleet', 'Haul', 'Routes', 'Cargo'], Healthcare: ['Health', 'Care', 'Clinic', 'Med', 'Therapeutics'], SaaS: ['Cloud', 'Labs', 'Software', 'Stack', 'Works'], 'Credit unions': ['Federal Credit Union', 'Community Credit Union', 'Members Credit Union'], Retail: ['Goods', 'Market', 'Outfitters', 'Supply', 'Retail'], 'IT services': ['Consulting', 'Tech Services', 'Infotech', 'Solutions'] } as const;
 type Industry = keyof typeof CORE;
 const ICP_INDUSTRIES: Industry[] = ['FinTech', 'PropTech', 'Logistics', 'Healthcare', 'SaaS', 'Credit unions', 'Retail'];
@@ -115,6 +114,13 @@ const proofs: Proof[] = [
   { code: 'PV-A1-01', offer: 'A1', result_text: 'Ran the full product engineering team for 4 years with 99.9% uptime', metric: '99.9%', baseline: 'uptime SLA', anon: 'a SaaS analytics company', naming: 'anonymized', status: 'active', expires: 300, verifiedAgo: 40 },
   { code: 'PV-A2-01', offer: 'A2', result_text: 'Launched a new customer portal in 11 weeks', metric: '11 weeks', baseline: 'launch', anon: 'a retail brand', naming: 'anonymized', status: 'active', expires: 300, verifiedAgo: 40 },
   { code: 'PV-B1-01', offer: 'B1', result_text: 'Found 9 AI use cases and ranked 3 for a first quarter build', metric: '9 use cases', baseline: 'assessment', anon: 'a regional insurer', naming: 'anonymized', status: 'active', expires: 300, verifiedAgo: 40 },
+  { code: 'PV-A4-05', offer: 'A4', result_text: 'Recovered specs for 120 low-code modules before any rewrite', metric: '120 modules', baseline: 'undocumented estate', anon: 'a healthcare claims processor', naming: 'anonymized', status: 'active', expires: 240, verifiedAgo: 25 },
+  { code: 'PV-A4-06', offer: 'A4', result_text: 'Zero data-parity defects at cutover across 400+ apps', metric: '400+ apps', baseline: 'cutover defects', anon: 'a global workforce company', naming: 'anonymized', status: 'active', expires: 260, verifiedAgo: 30 },
+  { code: 'PV-A3-04', offer: 'A3', result_text: 'Release cadence moved from monthly to twice a week after test automation', metric: 'monthly to twice a week', baseline: 'release cadence', anon: 'a property management platform', naming: 'anonymized', status: 'active', expires: 220, verifiedAgo: 35 },
+  { code: 'PV-A3-05', offer: 'A3', result_text: 'Replaced a 9-hour Robot Framework suite with a 40-minute AI-maintained one', metric: '9 hours to 40 minutes', baseline: 'suite runtime', anon: 'a payments processor', naming: 'anonymized', status: 'active', expires: 200, verifiedAgo: 45 },
+  { code: 'PV-A1-02', offer: 'A1', result_text: 'Took over a legacy platform team and cut incident volume by 45%', metric: '45%', baseline: 'monthly incidents', anon: 'a logistics marketplace', naming: 'anonymized', status: 'active', expires: 280, verifiedAgo: 50 },
+  { code: 'PV-A2-02', offer: 'A2', result_text: 'Shipped an MVP to 3 pilot customers in 8 weeks', metric: '8 weeks', baseline: 'MVP launch', anon: 'a climate analytics startup', naming: 'anonymized', status: 'active', expires: 300, verifiedAgo: 20 },
+  { code: 'PV-B1-02', offer: 'B1', result_text: 'Readiness assessment cut a 40-idea AI backlog to 4 funded pilots', metric: '40 to 4', baseline: 'AI backlog', anon: 'a regional bank', naming: 'anonymized', status: 'active', expires: 300, verifiedAgo: 15 },
   { code: 'PV-B3-01', offer: 'B3', result_text: 'An invoice agent cleared 70% of exceptions without a human', metric: '70%', baseline: 'invoice exceptions', anon: 'a freight brokerage', naming: 'internal_only', status: 'active', expires: 300, verifiedAgo: 40 },
 ];
 const proofIds: Record<string, string> = {};
@@ -156,33 +162,41 @@ const mailboxId = uuid();
 insert('mailboxes', [{ id: mailboxId, address: 'demo-sender@indexnine.example', provider: 'gmail', daily_cap: 30, bounce_threshold: 0.05, status: 'active', credentials_ref: 'TEST_SENDER_MAILBOX', is_synthetic: true }]);
 
 const camp = {
-  a4: uuid(), a4w3: uuid(), a4w1: uuid(), a4w2: uuid(), a3: uuid(), a3cu: uuid(),
+  a4: uuid(), a4w3: uuid(), a4w1: uuid(), a4w2: uuid(), a4eu: uuid(), a4p: uuid(), a3: uuid(), a3cu: uuid(), a3rf: uuid(),
 };
+const W3_BRIEF = 'Help companies on OutSystems get off it before licence renewal. ICP: confirmed or likely OutSystems users, 50 to 500 employees, $50M to $500M revenue, US first. Exclude IT services firms, competitors, government, NGOs. Personas: CTO, VP Engineering, Head of IT, CFO.';
 insert('campaigns', [
-  { id: camp.a4, offer_id: offerIds.A4, parent_campaign_id: null, name: 'US mid-market', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 400, brief: 'Mid-market US companies running OutSystems with signs of wanting out: platform limits, licence cost, new technology leadership.', is_synthetic: true },
-  { id: camp.a4w1, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'Wave 1 (baseline)', region: 'US', sender_mailbox_id: mailboxId, status: 'done', credit_budget: 0, brief: 'Past wave, researched by hand. Baseline for KPI 4.', is_synthetic: true },
-  { id: camp.a4w2, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'Wave 2 (baseline)', region: 'US', sender_mailbox_id: mailboxId, status: 'done', credit_budget: 0, brief: 'Past wave, researched by hand. Baseline for KPI 4.', is_synthetic: true },
-  { id: camp.a4w3, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'FinTech wave 3', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 300, brief: 'FinTech companies on OutSystems; lead with the migration and licence-cost proof.', is_synthetic: true },
-  { id: camp.a3, offer_id: offerIds.A3, parent_campaign_id: null, name: 'US FinTech', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 300, brief: 'Regulated US software teams shipping faster than they can test.', is_synthetic: true },
-  { id: camp.a3cu, offer_id: offerIds.A3, parent_campaign_id: camp.a3, name: 'Credit unions, wave 1', region: 'US', sender_mailbox_id: mailboxId, status: 'draft', credit_budget: 200, brief: 'Credit unions with digital banking apps and visible quality pain.', is_synthetic: true },
+  { id: camp.a4, offer_id: offerIds.A4, parent_campaign_id: null, name: 'US mid-market', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 400, channels: 'Email, LinkedIn', brief: 'Mid-market US companies running OutSystems with signs of wanting out: platform limits, licence cost, new technology leadership.', is_synthetic: true },
+  { id: camp.a4w1, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'Wave 1 (baseline)', region: 'US', sender_mailbox_id: mailboxId, status: 'done', credit_budget: 0, channels: 'Email', brief: 'Past wave, researched by hand. Baseline for KPI 4.', is_synthetic: true },
+  { id: camp.a4w2, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'Wave 2 (baseline)', region: 'US', sender_mailbox_id: mailboxId, status: 'done', credit_budget: 0, channels: 'Email', brief: 'Past wave, researched by hand. Baseline for KPI 4.', is_synthetic: true },
+  { id: camp.a4w3, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'OutSystems Exit · wave 3', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 1000, channels: 'Email, LinkedIn', brief: W3_BRIEF, is_synthetic: true },
+  { id: camp.a4eu, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'OutSystems Exit · Europe', region: 'EU', sender_mailbox_id: mailboxId, status: 'draft', credit_budget: 300, channels: 'Email', brief: 'European mid-market OutSystems estates; GDPR legitimate-interest wording.', is_synthetic: true },
+  { id: camp.a4p, offer_id: offerIds.A4, parent_campaign_id: camp.a4, name: 'OutSystems via Partner A', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 0, channels: 'Partner', brief: 'Joint motion with a fictional channel partner; partner registers deals.', is_synthetic: true },
+  { id: camp.a3, offer_id: offerIds.A3, parent_campaign_id: null, name: 'AI-First Testing · verticals', region: 'US', sender_mailbox_id: mailboxId, status: 'active', credit_budget: 2000, channels: 'Email, LinkedIn', brief: 'Regulated US software teams shipping faster than they can test.', is_synthetic: true },
+  { id: camp.a3cu, offer_id: offerIds.A3, parent_campaign_id: camp.a3, name: 'AI-First Testing · credit unions', region: 'US', sender_mailbox_id: mailboxId, status: 'review', credit_budget: 200, channels: 'Email', brief: 'Credit unions with digital banking apps and visible quality pain.', is_synthetic: true },
+  { id: camp.a3rf, offer_id: offerIds.A3, parent_campaign_id: null, name: 'Robot Framework displacement', region: 'US', sender_mailbox_id: mailboxId, status: 'paused', credit_budget: 300, channels: 'Email', brief: 'Teams on Robot Framework with slow regression suites.', is_synthetic: true },
 ]);
 
 insert('research_recipes', [
   { id: uuid(), level: 'offer', ref_id: offerIds.A4, questions: json(OUTSYSTEMS_OFFER_RECIPE.questions), overrides: json(OUTSYSTEMS_OFFER_RECIPE.overrides), is_synthetic: true },
   { id: uuid(), level: 'campaign', ref_id: camp.a4, questions: json(OUTSYSTEMS_CAMPAIGN_RECIPE.questions), overrides: json(OUTSYSTEMS_CAMPAIGN_RECIPE.overrides), is_synthetic: true },
-  { id: uuid(), level: 'subcampaign', ref_id: camp.a4w3, questions: json(OUTSYSTEMS_FINTECH_SUBCAMPAIGN_RECIPE.questions), overrides: json(OUTSYSTEMS_FINTECH_SUBCAMPAIGN_RECIPE.overrides), is_synthetic: true },
+  { id: uuid(), level: 'subcampaign', ref_id: camp.a4w3, questions: json([]), overrides: json({}), is_synthetic: true },
+  { id: uuid(), level: 'subcampaign', ref_id: camp.a4eu, questions: json([]), overrides: json({ regions: ['EU', 'UK'] }), is_synthetic: true },
+  { id: uuid(), level: 'subcampaign', ref_id: camp.a4p, questions: json([]), overrides: json({}), is_synthetic: true },
   { id: uuid(), level: 'offer', ref_id: offerIds.A3, questions: json(AI_TESTING_OFFER_RECIPE.questions), overrides: json(AI_TESTING_OFFER_RECIPE.overrides), is_synthetic: true },
-  { id: uuid(), level: 'campaign', ref_id: camp.a3, questions: json([]), overrides: json({ industries: ['FinTech', 'Credit unions'] }), is_synthetic: true },
+  { id: uuid(), level: 'campaign', ref_id: camp.a3, questions: json([]), overrides: json({}), is_synthetic: true },
   { id: uuid(), level: 'subcampaign', ref_id: camp.a3cu, questions: json(AI_TESTING_CU_SUBCAMPAIGN_RECIPE.questions), overrides: json(AI_TESTING_CU_SUBCAMPAIGN_RECIPE.overrides), is_synthetic: true },
+  { id: uuid(), level: 'campaign', ref_id: camp.a3rf, questions: json([]), overrides: json({}), is_synthetic: true },
 ]);
 
 const seqId = uuid();
-insert('sequences', [{ id: seqId, campaign_id: camp.a4w3, name: 'FinTech wave 3: 4 touches', is_synthetic: true }]);
+insert('sequences', [{ id: seqId, campaign_id: camp.a4w3, name: 'Wave 3: 5 touches', is_synthetic: true }]);
 insert('sequence_steps', [
-  { id: uuid(), sequence_id: seqId, step_order: 1, channel: 'email', day_offset: 0, template: 'Step 1: signal + proof + Sprint Zero ask (under 90 words)', is_synthetic: true },
-  { id: uuid(), sequence_id: seqId, step_order: 2, channel: 'linkedin_task', day_offset: 2, template: 'Manual: view profile, connect with a one-line note (copy and open)', is_synthetic: true },
-  { id: uuid(), sequence_id: seqId, step_order: 3, channel: 'email', day_offset: 4, template: 'Step 3: second proof, different angle', is_synthetic: true },
-  { id: uuid(), sequence_id: seqId, step_order: 4, channel: 'call_task', day_offset: 7, template: 'Manual: call the champion', is_synthetic: true },
+  { id: uuid(), sequence_id: seqId, step_order: 1, channel: 'email', day_offset: 0, template: 'signal + proof + Sprint Zero ask, under 90 words', is_synthetic: true },
+  { id: uuid(), sequence_id: seqId, step_order: 2, channel: 'linkedin_task', day_offset: 2, template: 'manual task with suggested note', is_synthetic: true },
+  { id: uuid(), sequence_id: seqId, step_order: 3, channel: 'email', day_offset: 5, template: 'share the low-code exit blueprint', is_synthetic: true },
+  { id: uuid(), sequence_id: seqId, step_order: 4, channel: 'linkedin_task', day_offset: 9, template: 'comment on their latest post', is_synthetic: true },
+  { id: uuid(), sequence_id: seqId, step_order: 5, channel: 'email', day_offset: 14, template: 'break-up note, offer the ROI calculator', is_synthetic: true },
 ]);
 
 // ---------------------------------------------------------------- accounts
@@ -296,7 +310,7 @@ insert('signals', signals);
 const deals: Record<string, Val>[] = [];
 clients.slice(0, 12).forEach((a) => deals.push({ id: uuid(), account_id: a.id, name: `${a.name}: managed engineering renewal`, offer_id: offerIds.A1, stage: 'Won', value_usd: int(120, 600) * 1000, source: pick(['referral', 'outbound', 'inbound']), bantt: json({ budget: 'yes', authority: 'CTO', need: 'capacity', timeline: 'Q1', technical: 'fit' }), next_step: 'Quarterly review', health: 'good', is_synthetic: true }));
 const STAGES = ['Qualified meeting', 'Discovery', 'Scoping', 'Proposal sent', 'Negotiation'];
-openOpp.forEach((a, i) => deals.push({ id: uuid(), account_id: a.id, name: `${a.name}: ${i % 2 ? 'OutSystems exit' : 'AI-first testing pilot'}`, offer_id: i % 2 ? offerIds.A4 : offerIds.A3, stage: STAGES[i % STAGES.length], value_usd: int(40, 300) * 1000, source: pick(['outbound', 'inbound', 'referral', 'partner']), campaign_id: i % 2 ? camp.a4 : camp.a3, bantt: json(i % STAGES.length >= 2 ? { budget: 'confirmed', authority: 'VP Engineering', need: 'release speed', timeline: 'this quarter', technical: 'fit' } : {}), next_step: pick(['Send Sprint Zero outline', 'Book discovery call', 'Share scoping doc', 'Chase proposal feedback']), health: pick(['good', 'at_risk', 'stalled']), is_synthetic: true }));
+openOpp.forEach((a, i) => deals.push({ id: uuid(), account_id: a.id, name: `${a.name}: ${i % 2 ? 'OutSystems exit' : 'AI-first testing pilot'}`, offer_id: i % 2 ? offerIds.A4 : offerIds.A3, stage: STAGES[i % STAGES.length], value_usd: int(40, 300) * 1000, source: pick(['outbound', 'inbound', 'referral', 'partner']), campaign_id: null, bantt: json(i % STAGES.length >= 2 ? { budget: 'confirmed', authority: 'VP Engineering', need: 'release speed', timeline: 'this quarter', technical: 'fit' } : {}), next_step: pick(['Send Sprint Zero outline', 'Book discovery call', 'Share scoping doc', 'Chase proposal feedback']), health: pick(['good', 'at_risk', 'stalled']), is_synthetic: true }));
 pastClients.slice(0, 3).forEach((a) => deals.push({ id: uuid(), account_id: a.id, name: `${a.name}: phase 2`, offer_id: offerIds.A2, stage: 'Lost', value_usd: int(50, 200) * 1000, source: 'referral', bantt: json({}), next_step: null, health: null, is_synthetic: true }));
 insert('deals', deals.map((d) => ({ campaign_id: null, ...d })));
 
@@ -322,12 +336,7 @@ insert('suppressions', [
 
 insert('referrals', referralLocked.map((a, i) => ({ id: uuid(), account_id: a.id, person_id: null, referrer_type: ['current_client', 'past_client_champion', 'investor_advisor'][i], referrer_ref: 'synthetic', status: ['Ask sent', 'Accepted', 'Intro made'][i], sourced_or_influenced: 'sourced', is_synthetic: true })));
 
-// ---------------------------------------------------------------- wave 3 campaign accounts (fresh, eligible-looking + a few blocked ones for the demo)
-const wave3 = [
-  ...pool.filter((a) => a.industry === 'FinTech' && a.lifecycle === 'Target').slice(0, 30),
-  partnerLocked[0], clients[1], accounts.find((a) => a.industry === 'IT services')!,
-];
-insert('campaign_accounts', wave3.map((a) => ({ id: uuid(), campaign_id: camp.a4w3, account_id: a.id, stage_reached: -1, status: 'queued', stop_reason: null, is_synthetic: true })));
+// Wave 3 membership, research, gates, drafts and sends are created by scripts/demo/load.ts through the real code paths.
 
 // ---------------------------------------------------------------- KPI baseline from past waves (events)
 // Wave 1: 290 contacts, 0 replies. Wave 2: 84 contacts, 2 replies (PRODUCT.md "The problem").
@@ -343,9 +352,9 @@ insert('events', ev);
 // ---------------------------------------------------------------- budgets, autonomy
 insert('budgets', [
   { id: uuid(), scope: 'month', provider: 'firecrawl', campaign_id: null, limit_units: 1000, hard_cap_units: 1000 },
-  { id: uuid(), scope: 'month', provider: 'apollo', campaign_id: null, limit_units: 1000, hard_cap_units: 1000 },
+  { id: uuid(), scope: 'month', provider: 'apollo', campaign_id: null, limit_units: 3000, hard_cap_units: 3000 },
   { id: uuid(), scope: 'month', provider: 'gemini', campaign_id: null, limit_units: 10, hard_cap_units: 12 },
-  { id: uuid(), scope: 'campaign', provider: 'firecrawl', campaign_id: camp.a4w3, limit_units: 300, hard_cap_units: 300 },
+  { id: uuid(), scope: 'campaign', provider: 'firecrawl', campaign_id: camp.a4w3, limit_units: 1000, hard_cap_units: 1000 },
   { id: uuid(), scope: 'campaign', provider: 'apollo', campaign_id: camp.a4w3, limit_units: 100, hard_cap_units: 100 },
 ]);
 insert('autonomy_settings', [

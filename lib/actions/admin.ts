@@ -71,3 +71,23 @@ export async function revokeMcpToken(id: string): Promise<R> {
     return { ok: true };
   } catch (e) { return fail(e); }
 }
+
+/** Runs the 15 golden evals in-process (same code as npm run evals) and stores the run. */
+export async function runEvalsNow(): Promise<R<{ passed: number; failed: number; skipped: number }>> {
+  try {
+    const user = await requireRole(can.seeCosts);
+    const { runEvals } = await import('@/evals/cases');
+    const { GeminiProvider } = await import('@/lib/providers/llm/gemini');
+    const admin = createAdminClient();
+    const results = await runEvals(process.env.GEMINI_API_KEY ? new GeminiProvider({ db: admin, hardCap: true }) : null);
+    const runId = crypto.randomUUID();
+    for (const r of results) {
+      const { data: c } = await admin.from('eval_cases').upsert({ number: r.number, name: r.name, expected: {} }, { onConflict: 'number' }).select('id').single();
+      if (c && r.passed !== null) await admin.from('eval_runs').insert({ run_id: runId, eval_case_id: c.id, passed: r.passed, detail: { detail: r.detail, metric: r.metric } });
+    }
+    const passed = results.filter((r) => r.passed).length, failed = results.filter((r) => r.passed === false).length, skipped = results.filter((r) => r.passed === null).length;
+    await admin.from('events').insert({ actor: user.id, kind: 'evals.run', data: { run_id: runId, passed, failed, skipped } });
+    revalidatePath('/admin/integrations');
+    return { ok: true, passed, failed, skipped };
+  } catch (e) { return fail(e); }
+}

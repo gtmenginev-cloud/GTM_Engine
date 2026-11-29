@@ -21,6 +21,7 @@ export type ApolloOrg = {
 export type ApolloPerson = {
   id: string; name: string; title: string | null; seniority: string | null; email: string | null; emailStatus: string | null;
   linkedinUrl: string | null; organizationId: string | null; matchConfidence: string | null;
+  organization: { name: string; primaryDomain: string | null; industry: string | null; employees: number | null; country: string | null; technologies: string[] } | null;
 };
 
 type Params = Record<string, string | number | boolean | (string | number)[] | undefined>;
@@ -53,11 +54,11 @@ export class ApolloProvider {
   }
 
   /** Free people search: titles/seniorities at given domains. Never returns emails. */
-  async searchPeople(p: { domains: string[]; titles?: string[]; seniorities?: string[]; page?: number; perPage?: number }) {
+  async searchPeople(p: { domains?: string[]; titles?: string[]; seniorities?: string[]; locations?: string[]; employeeRanges?: string[]; keywords?: string; page?: number; perPage?: number }) {
     await checkBudget(this.meter.db, 'apollo', APOLLO.peopleSearch, this.meter); // 0 credits, but respects kill switch and pause
     type R = { total_entries?: number; people?: { id: string; first_name?: string; last_name_obfuscated?: string; title?: string | null; has_email?: boolean; organization?: { name?: string } }[] };
     const r = await this.call<R>('POST', '/mixed_people/api_search', {
-      q_organization_domains_list: p.domains, person_titles: p.titles, person_seniorities: p.seniorities, page: p.page ?? 1, per_page: p.perPage ?? 25,
+      q_organization_domains_list: p.domains, person_titles: p.titles, person_seniorities: p.seniorities, organization_locations: p.locations, organization_num_employees_ranges: p.employeeRanges, q_keywords: p.keywords, page: p.page ?? 1, per_page: p.perPage ?? 25,
     });
     return {
       total: r.total_entries ?? 0,
@@ -100,7 +101,7 @@ export class ApolloProvider {
   /** Work email only (D13): reveal_personal_emails=false, no phone. Call only after research passes. */
   async enrichPersonEmail(apolloPersonId: string): Promise<ApolloPerson | null> {
     await checkBudget(this.meter.db, 'apollo', APOLLO.personEnrichEmail, this.meter);
-    type P = { id: string; name?: string; title?: string; seniority?: string; email?: string | null; email_status?: string | null; linkedin_url?: string; organization_id?: string; match_confidence?: string };
+    type P = { id: string; name?: string; title?: string; seniority?: string; email?: string | null; email_status?: string | null; linkedin_url?: string; organization_id?: string; match_confidence?: string; organization?: { name?: string; primary_domain?: string; industry?: string; estimated_num_employees?: number; country?: string; technology_names?: string[] } };
     const r = await this.call<{ person?: P }>('POST', '/people/match', { id: apolloPersonId, reveal_personal_emails: false, reveal_phone_number: false });
     const p = r.person;
     await recordSpend(this.meter.db, 'apollo', p?.email ? APOLLO.personEnrichEmail : 0, 0, `person enrich ${apolloPersonId}`, this.meter);
@@ -108,6 +109,7 @@ export class ApolloProvider {
     return {
       id: p.id, name: p.name ?? '', title: p.title ?? null, seniority: p.seniority ?? null, email: p.email ?? null, emailStatus: p.email_status ?? null,
       linkedinUrl: p.linkedin_url ?? null, organizationId: p.organization_id ?? null, matchConfidence: p.match_confidence ?? null,
+      organization: p.organization ? { name: p.organization.name ?? '', primaryDomain: p.organization.primary_domain ?? null, industry: p.organization.industry ?? null, employees: p.organization.estimated_num_employees ?? null, country: p.organization.country ?? null, technologies: p.organization.technology_names ?? [] } : null,
     };
   }
 }

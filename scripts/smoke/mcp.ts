@@ -34,8 +34,8 @@ check(['search_accounts', 'get_account', 'get_research_recipe', 'save_research_a
 check(!tools.some((t) => /send/.test(t)), 'no tool can send');
 
 const camps = JSON.parse(text(await c.callTool({ name: 'list_campaigns', arguments: {} }))) as { id: string; breadcrumb: string }[];
-const wave3 = camps.find((x) => x.breadcrumb.endsWith('FinTech wave 3'))!;
-check(wave3.breadcrumb === 'OutSystems and Legacy Exit › US mid-market › FinTech wave 3', `breadcrumb: ${wave3.breadcrumb}`);
+const wave3 = camps.find((x) => x.breadcrumb.endsWith('OutSystems Exit · wave 3'))!;
+check(wave3.breadcrumb === 'OutSystems and Legacy Exit › US mid-market › OutSystems Exit · wave 3', `breadcrumb: ${wave3.breadcrumb}`);
 const recipe = JSON.parse(text(await c.callTool({ name: 'get_research_recipe', arguments: { campaign_id: wave3.id } })));
 check(recipe.questions.some((q: { key: string }) => q.key === 'runs_outsystems'), 'effective recipe returned');
 

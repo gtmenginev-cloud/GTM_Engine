@@ -22,7 +22,7 @@ async function makeAccount(name: string, domain: string, extra: Record<string, u
 const spendFor = async (accountId: string) => (await db.from('spend_ledger').select('units, detail').eq('account_id', accountId)).data ?? [];
 
 before(async () => {
-  const { data } = await db.from('campaigns').select('id').eq('name', 'FinTech wave 3').single();
+  const { data } = await db.from('campaigns').select('id').eq('name', 'OutSystems Exit · wave 3').single();
   campaignId = data!.id;
   await db.from('system_state').update({ kill_switch: false, jobs_paused: false }).eq('singleton', true);
 });
@@ -41,12 +41,10 @@ const goodLLM = () =>
     }
     return {
       answers: [
-        { key: 'app_estate_size', value: 'About 40 apps', quote: 'about 40 internal apps', source_url: 'https://news.example/okapi', confidence: 70 },
-        { key: 'licence_renewal', value: 'Unknown', quote: null, source_url: null, confidence: 0 },
+        { key: 'app_estate_size', value: 'About 40 apps', quote: 'this sentence is not on the page', source_url: 'https://news.example/okapi', confidence: 90 },
+        { key: 'licence_renewal', value: 'Renews March', quote: 'renews in March', source_url: 'https://not-a-source.example', confidence: 90 },
         { key: 'revenue_public', value: '140000000', quote: 'revenue of $140 million', source_url: 'https://news.example/okapi', confidence: 85 },
         { key: 'migration_intent', value: 'Strong', quote: 'hiring Java engineers for a cloud migration', source_url: 'https://news.example/okapi', confidence: 80 },
-        { key: 'payments_stack', value: 'Invented Stack', quote: 'this sentence is not on the page', source_url: 'https://news.example/okapi', confidence: 90 },
-        { key: 'compliance_pressure', value: 'Yes', quote: 'SOC 2', source_url: 'https://not-a-source.example', confidence: 90 },
       ],
       signals: [{ kind: 'job_post', summary: 'Hiring Java engineers for a cloud migration', source_url: 'https://news.example/okapi', date: new Date().toISOString().slice(0, 10) }],
     };
@@ -101,9 +99,9 @@ test('good fit passes all stages; answers are grounded; signal saved', async () 
   assert.equal(by.runs_outsystems.value, 'Confirmed');
   assert.equal(by.runs_outsystems.quote, CAREERS_OS);
   assert.match(by.runs_outsystems.source_url, /careers/);
-  assert.ok(by.payments_stack.confidence <= 40, 'quote not on page → confidence capped');
-  assert.equal(by.payments_stack.status, 'draft', 'low confidence needs review');
-  assert.equal(by.compliance_pressure.value, 'Unknown', 'URL not among sources → Unknown');
+  assert.ok(by.app_estate_size.confidence <= 40, 'quote not on page → confidence capped');
+  assert.equal(by.app_estate_size.status, 'draft', 'low confidence needs review');
+  assert.equal(by.licence_renewal.value, 'Unknown', 'URL not among sources → Unknown');
   const { count } = await db.from('signals').select('id', { count: 'exact', head: true }).eq('account_id', id);
   assert.equal(count, 1);
 

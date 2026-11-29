@@ -1,79 +1,217 @@
 import Link from 'next/link';
-import { PageHeader } from '@/components/PageHeader';
-import { SectionCard } from '@/components/SectionCard';
-import { StatusBadge } from '@/components/StatusBadge';
-import { KpiPanel } from '@/components/home/KpiPanel';
-import { can } from '@/lib/auth/roles';
+import { Bar, Btn, CAMPAIGN_STATUS, Card, PageTitle, Pill, S, SampleTag } from '@/components/design';
 import { requireUser } from '@/lib/auth/session';
-import { createAdminClient } from '@/lib/db/admin';
+import { currentQuarter, QUARTER_TARGETS } from '@/lib/config/targets';
 import { createClient } from '@/lib/db/server';
-import { loadKpi } from '@/lib/kpi/funnel';
+import { STATIC_COVERAGE, STATIC_ENGINE_HEALTH } from '@/lib/demo/static-engines';
 import { listCampaigns } from '@/lib/outbound/queries';
+import { KpiPanel } from '@/components/home/KpiPanel';
+import { loadKpi } from '@/lib/kpi/funnel';
 import { campaignPath, inboxItemPath, routes } from '@/lib/routes';
 
 export const metadata = { title: 'Home · GTM Engine' };
 
-/** Manager Home: are we on track (KPI), what is waiting on me, where are we leaking, campaign scoreboard. */
+const k$ = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`);
+const SOURCES = [['outbound', '#505cfd', 'Outbound'], ['inbound', '#9c43fe', 'Inbound'], ['referral', '#10b981', 'Referral'], ['partner', '#f59e0b', 'Partner']] as const;
+
+/** Manager Home (design/screens/Home-Manager.dc.html): targets, pipeline by offering and source, leaks, waiting on you, scoreboard, engine health, coverage. */
 export default async function ManagerHome() {
   const user = await requireUser();
   const db = await createClient();
-  const showCosts = can.seeCosts(user.roles);
-  const [kpi, camps, { data: pending }, { data: proofs }, { data: deals }, { data: alerts }, { data: state }] = await Promise.all([
+  const Q = currentQuarter();
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const lastMonthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString();
+  const [kpi, camps, { data: offers }, { data: deals }, { data: ev }, { data: replies }, { data: pending }, { data: proofs }, { data: state }, { data: demo }, { data: verified }, { data: accNames }] = await Promise.all([
     loadKpi(db),
-    listCampaigns(db, { withCosts: showCosts ? createAdminClient() : null }),
-    db.from('approvals').select('artifact_id, approver_user_id, artifacts(cohort, accounts(name))').eq('state', 'pending').limit(50),
-    db.from('proof_items').select('code, status, result_text').in('status', ['stale', 'conflicted']),
-    db.from('deals').select('source, stage, value_usd'),
-    db.from('events').select('kind, data, at').in('kind', ['budget.exceeded', 'job.failed', 'send.blocked', 'approval.nudged']).order('at', { ascending: false }).limit(8),
-    db.from('system_state').select('jobs_paused, jobs_paused_reason').single(),
+    listCampaigns(db, { withCosts: null }),
+    db.from('offers').select('id, code, name').order('code'),
+    db.from('deals').select('offer_id, source, value_usd, stage, created_at'),
+    db.from('events').select('kind, data, at').in('kind', ['kpi.qualified_outcome']).gte('at', Q.start.toISOString()),
+    db.from('replies').select('classification, received_at').in('classification', ['interested', 'later']).gte('received_at', lastMonthStart < Q.start.toISOString() ? lastMonthStart : Q.start.toISOString()),
+    db.from('approvals').select('artifact_id, approver_user_id, artifacts(cohort, status)').eq('state', 'pending'),
+    db.from('proof_items').select('id, code, status'),
+    db.from('system_state').select('jobs_paused, jobs_paused_reason, kill_switch').single(),
+    db.from('events').select('id').eq('kind', 'demo.loaded').limit(1),
+    db.from('people').select('account_id').eq('email_status', 'verified'),
+    db.from('accounts').select('id, name'),
   ]);
-  const mine = (pending ?? []).filter((p) => p.approver_user_id === user.id || !p.approver_user_id);
-  const open = (deals ?? []).filter((d) => !['Won', 'Lost'].includes(d.stage));
-  const bySource = Object.entries(open.reduce<Record<string, number>>((m, d) => ({ ...m, [d.source ?? 'unknown']: (m[d.source ?? 'unknown'] ?? 0) + Number(d.value_usd ?? 0) }), {})).sort((a, b) => b[1] - a[1]);
+  const qDeals = (deals ?? []).filter((d) => d.created_at >= Q.start.toISOString());
+  const prevDeals = (deals ?? []).filter((d) => d.created_at >= Q.prevStart.toISOString() && d.created_at < Q.start.toISOString());
+  const sqls = (ev ?? []).filter((e) => !(e.data as { baseline?: boolean })?.baseline).length;
+  const opps = qDeals.filter((d) => ['Scoping', 'Proposal sent', 'Negotiation', 'Won'].includes(d.stage)).length;
+  const pipe = qDeals.reduce((s, d) => s + Number(d.value_usd ?? 0), 0);
+  const prevPipe = prevDeals.reduce((s, d) => s + Number(d.value_usd ?? 0), 0);
+  const qReplies = (replies ?? []).filter((r) => r.received_at >= Q.start.toISOString()).length;
+  const thisMonth = (replies ?? []).filter((r) => r.received_at >= monthStart).length;
+  const lastMonth = (replies ?? []).filter((r) => r.received_at >= lastMonthStart && r.received_at < monthStart).length;
+  const projected = Q.elapsed > 0 ? Math.round(sqls / Q.elapsed) : sqls;
+  const tiles = [
+    { label: 'SQLs', value: String(sqls), of: `/ ${QUARTER_TARGETS.sqls}`, pct: (sqls / QUARTER_TARGETS.sqls) * 100, note: projected >= QUARTER_TARGETS.sqls ? 'On track' : `Projected ${projected} at current pace`, warn: projected < QUARTER_TARGETS.sqls },
+    { label: 'Opportunities', value: String(opps), of: `/ ${QUARTER_TARGETS.opportunities}`, pct: (opps / QUARTER_TARGETS.opportunities) * 100, note: opps >= QUARTER_TARGETS.opportunities * Q.elapsed ? 'On track' : 'Behind pace', warn: opps < QUARTER_TARGETS.opportunities * Q.elapsed },
+    { label: 'Pipeline created', value: k$(pipe), of: '', pct: (pipe / QUARTER_TARGETS.pipelineUsd) * 100, note: `${pipe >= prevPipe ? 'Up' : 'Down'} ${k$(Math.abs(pipe - prevPipe))} vs Q${((Math.floor(Q.start.getUTCMonth() / 3) + 3) % 4) + 1}`, warn: pipe < prevPipe },
+    { label: 'Interested replies', value: String(qReplies), of: 'this quarter', pct: (qReplies / QUARTER_TARGETS.interestedReplies) * 100, note: `${thisMonth >= lastMonth ? 'Up' : 'Down'} ${Math.abs(thisMonth - lastMonth)} vs last month`, warn: thisMonth < lastMonth },
+  ];
+
+  // Pipeline by offering and source ($ thousands): top three offers, the rest as Other.
+  const byOffer = new Map<string, Record<string, number>>();
+  for (const d of qDeals) {
+    const key = d.offer_id ?? 'other';
+    const m = byOffer.get(key) ?? {};
+    m[d.source ?? 'outbound'] = (m[d.source ?? 'outbound'] ?? 0) + Number(d.value_usd ?? 0) / 1000;
+    byOffer.set(key, m);
+  }
+  const ranked = [...byOffer.entries()].map(([id, m]) => ({ id, m, total: Object.values(m).reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);
+  const bars = ranked.slice(0, 3).map((r) => ({ name: offers?.find((o) => o.id === r.id)?.name ?? 'Other', m: r.m, total: r.total }));
+  if (ranked.length > 3) {
+    const m: Record<string, number> = {};
+    for (const r of ranked.slice(3)) for (const [s, v] of Object.entries(r.m)) m[s] = (m[s] ?? 0) + v;
+    bars.push({ name: 'Other', m, total: Object.values(m).reduce((a, b) => a + b, 0) });
+  }
+  const scale = Math.max(1, ...bars.map((b) => b.total)) * 1.1;
+
+  // Leaks and alerts (all computed).
+  const blocked = (pending ?? []).filter((p) => (p.artifacts as unknown as { status: string } | null)?.status === 'pending_approval');
+  const { data: staleCites } = await db.from('citations').select('proof_item_id, artifact_version_id').in('proof_item_id', (proofs ?? []).filter((p) => p.status !== 'active').map((p) => p.id));
+  const leaks: { color: string; strong: string; text: string; href: string; link: string }[] = [];
+  for (const p of (proofs ?? []).filter((x) => x.status === 'stale' || x.status === 'conflicted')) {
+    const n = new Set((staleCites ?? []).filter((c) => c.proof_item_id === p.id).map((c) => c.artifact_version_id)).size;
+    leaks.push({ color: '#d98b16', strong: `Proof ${p.code} is ${p.status}.`, text: n ? `${n} draft${n === 1 ? '' : 's'} blocked until refreshed.` : 'Drafts cannot cite it until refreshed.', href: routes.brain, link: 'Open' });
+  }
+  if (state?.jobs_paused) leaks.push({ color: '#b92525', strong: 'Background jobs are paused.', text: state.jobs_paused_reason ?? '', href: routes.adminIntegrations, link: 'Admin' });
+  for (const c of camps.filter((c) => c.status === 'active' && c.sent >= 20 && c.interested / c.sent < 0.1)) {
+    leaks.push({ color: '#3478d4', strong: `${c.name}: ${Math.round((c.interested / c.sent) * 100)}% interested replies.`, text: `${c.interested} of ${c.sent} contacted.`, href: campaignPath(c.id, 'results'), link: 'Results' });
+  }
+
+  // Waiting on you.
+  const waiting: { text: string; href: string }[] = [];
+  for (const c of camps.filter((x) => x.status === 'review')) waiting.push({ text: `Launch ${c.name}${c.ownerName ? ` (${c.ownerName.split(' ')[0]})` : ''}`, href: campaignPath(c.id, 'brief') });
+  const cohorts = new Map<string, { n: number; first: string }>();
+  for (const p of blocked.filter((x) => x.approver_user_id === user.id)) {
+    const c = (p.artifacts as unknown as { cohort: string | null })?.cohort ?? 'Drafts';
+    cohorts.set(c, { n: (cohorts.get(c)?.n ?? 0) + 1, first: cohorts.get(c)?.first ?? p.artifact_id });
+  }
+  for (const [c, v] of cohorts) waiting.push({ text: `Approve ${v.n} draft${v.n === 1 ? '' : 's'} · ${c}`, href: inboxItemPath(v.first) });
+  for (const p of (proofs ?? []).filter((x) => x.status === 'conflicted')) waiting.push({ text: `Resolve conflicted proof ${p.code}`, href: routes.brain });
+
+  // Containers (a campaign with sub-campaigns and no accounts of its own) and finished baseline waves are not listed.
+  const live = camps.filter((c) => c.status !== 'done' && !(c.accounts === 0 && camps.some((x) => x.breadcrumb.length > c.breadcrumb.length && x.breadcrumb.slice(0, c.breadcrumb.length).join('›') === c.breadcrumb.join('›'))));
+  const verifiedAccounts = new Set((verified ?? []).map((p) => p.account_id)).size;
+  const dupes = Object.values((accNames ?? []).reduce<Record<string, number>>((m, a) => ({ ...m, [a.name.toLowerCase()]: (m[a.name.toLowerCase()] ?? 0) + 1 }), {})).filter((n) => n > 1).length;
+  const outboundMonth = thisMonth;
+  const engines = [
+    { name: 'Content', ...STATIC_ENGINE_HEALTH.content, href: routes.contentStudio },
+    { name: 'Inbound', ...STATIC_ENGINE_HEALTH.inbound, href: routes.inbound },
+    { name: 'Outbound', value: `${outboundMonth} replies`, note: 'interested this month', href: routes.outboundCampaigns },
+    { name: 'Referrals', ...STATIC_ENGINE_HEALTH.referrals, href: routes.referrals },
+    { name: 'CRM data', value: `${Math.round((verifiedAccounts / Math.max(1, accNames?.length ?? 1)) * 100)}%`, note: `accounts with a verified contact; ${dupes} duplicates`, href: routes.crmAccounts },
+  ];
+  const outboundCov = (offerId: string) => {
+    const cs = camps.filter((c) => offers?.find((o) => o.id === offerId)?.name === c.offerName && c.status !== 'done');
+    return cs.some((c) => c.status === 'active') ? 'Live' : cs.length ? 'Draft' : 'None';
+  };
+  const covTone = { Live: ['#eaf8f1', '#156b42'], Draft: ['#eef0ff', '#2530b0'], None: ['#f4f5f8', '#68737d'] } as Record<string, [string, string]>;
+  const hour = new Date().getHours();
 
   return (
-    <main style={{ flex: '1 1 480px', minWidth: 0, maxWidth: 1240, padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <PageHeader title={`Good day, ${user.fullName.split(' ')[0]}`} subtitle="Are we on track, where are we leaking, what is waiting on you." />
-      {(state?.jobs_paused || (proofs ?? []).length > 0) && (
-        <div className="card stack" style={{ gap: 6, borderColor: 'var(--color-warning-accent)', background: 'var(--color-warning-soft)' }} role="alert">
-          {state?.jobs_paused && <div><strong className="strong">Background jobs are paused.</strong> {state.jobs_paused_reason} <Link href={routes.adminIntegrations}>Admin</Link></div>}
-          {(proofs ?? []).map((p) => <div key={p.code}><strong className="strong">Proof {p.code} is {p.status}.</strong> Drafts citing it are blocked until it is fixed. <Link href={routes.brain}>Open</Link></div>)}
-        </div>
-      )}
-      <KpiPanel kpi={kpi} />
-      <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
-        <SectionCard title={`Waiting on you · ${mine.length}`} style={{ flex: '1 1 340px' }}>
-          <ul style={{ paddingLeft: 18, margin: '8px 0 0', fontSize: 14, lineHeight: '24px' }}>
-            {mine.slice(0, 8).map((p) => {
-              const a = p.artifacts as unknown as { cohort: string | null; accounts: { name: string } | null } | null;
-              return <li key={p.artifact_id}><Link href={inboxItemPath(p.artifact_id)}>{a?.accounts?.name ?? 'Draft'}</Link> <span className="muted-sm">{a?.cohort}</span></li>;
-            })}
-            {!mine.length && <li className="muted">Nothing waiting.</li>}
-          </ul>
-        </SectionCard>
-        <SectionCard title="Open pipeline by source" style={{ flex: '1 1 340px' }}>
-          <table className="table" style={{ marginTop: 8 }}>
-            <thead><tr><th scope="col">Source</th><th scope="col">Open value</th></tr></thead>
-            <tbody>{bySource.map(([s, v]) => <tr key={s}><td>{s}</td><td>${Math.round(v / 1000).toLocaleString()}k</td></tr>)}</tbody>
-          </table>
-        </SectionCard>
-      </div>
-      <SectionCard title="Campaign scoreboard" aside={<Link href={routes.outboundCampaigns} style={{ fontSize: 13, fontWeight: 600 }}>All campaigns</Link>}>
-        <table className="table" style={{ marginTop: 8 }}>
-          <thead><tr><th scope="col">Campaign</th><th scope="col">Researched</th><th scope="col">Gates passed</th><th scope="col">Contacted</th><th scope="col">Engaged</th><th scope="col">Meetings</th><th scope="col">SQLs</th><th scope="col">Status</th></tr></thead>
-          <tbody>
-            {camps.filter((c) => c.status !== 'done').map((c) => (
-              <tr key={c.id}><td><Link href={campaignPath(c.id)} style={{ fontWeight: 600 }}>{c.breadcrumb.join(' › ')}</Link></td><td>{c.researched}/{c.accounts}</td><td>{c.gatesPassed}</td><td>{c.sent}</td><td>{c.interested}</td><td>{c.meetings}</td><td>{c.sqls}</td><td><StatusBadge status={c.status} /></td></tr>
+    <main style={S.main}>
+      <PageTitle title={`Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${user.fullName.split(' ')[0]}`} sub={`${Q.label} · ${Q.daysLeft} days left · all offerings`} tag={demo?.length ? <SampleTag /> : null} />
+
+      <section aria-label="Targets" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+        {tiles.map((k) => (
+          <div key={k.label} className="card" style={{ ...S.card, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#4f566b' }}>{k.label}</span>
+            <span style={{ font: '700 30px Montserrat,sans-serif', color: '#1a1f36' }}>{k.value} <span style={{ fontSize: 14, fontWeight: 600, color: '#68737d' }}>{k.of}</span></span>
+            <Bar pct={k.pct} color={k.warn ? '#d98b16' : '#505cfd'} />
+            <span style={{ fontSize: 12, color: k.warn ? '#945b00' : '#156b42', fontWeight: 600 }}>{k.note}</span>
+          </div>
+        ))}
+      </section>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 16, alignItems: 'start' }}>
+        <Card title="Pipeline by offering and source" id="pbs" sub="Pipeline created this quarter, $ thousands">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
+            {bars.map((b) => (
+              <div key={b.name} style={{ display: 'grid', gridTemplateColumns: '140px 1fr 48px', gap: 10, alignItems: 'center', fontSize: 13 }}>
+                <span style={{ color: '#1a1f36' }}>{b.name}</span>
+                <div style={{ display: 'flex', height: 20, borderRadius: 4, overflow: 'hidden', background: '#f4f5f8' }} role="img" aria-label={`${b.name}: ${SOURCES.map(([s, , l]) => `${l} ${Math.round(b.m[s] ?? 0)}`).join(', ')}`}>
+                  {SOURCES.map(([s, color, l]) => <div key={s} title={`${l}: $${Math.round(b.m[s] ?? 0)}k`} style={{ width: `${((b.m[s] ?? 0) / scale) * 100}%`, background: color }} />)}
+                </div>
+                <span style={{ textAlign: 'right', fontWeight: 600, color: '#1a1f36' }}>{Math.round(b.total)}</span>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </SectionCard>
-      <SectionCard title="Leaks and alerts">
-        <ul style={{ paddingLeft: 18, margin: '8px 0 0', fontSize: 13, lineHeight: '22px' }}>
-          {(alerts ?? []).map((a, i) => <li key={i}><strong>{a.kind}</strong> · {new Date(a.at).toLocaleString()} · {String((a.data as Record<string, unknown>)?.reason ?? (a.data as Record<string, unknown>)?.error ?? '')}</li>)}
-          {!alerts?.length && <li className="muted">No alerts.</li>}
-        </ul>
-      </SectionCard>
+            {!bars.length && <span style={S.muted}>No pipeline created this quarter yet.</span>}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 14, fontSize: 12 }}>
+            {SOURCES.map(([s, color, l]) => <span key={s}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: color }} /> {l}</span>)}
+          </div>
+        </Card>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Card title="Leaks and alerts" id="leaks">
+            <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, lineHeight: '19px' }}>
+              {leaks.map((l, i) => <li key={i} style={{ paddingLeft: 12, borderLeft: `3px solid ${l.color}` }}><strong style={{ color: '#1a1f36' }}>{l.strong}</strong> {l.text} <Link href={l.href}>{l.link}</Link></li>)}
+              {!leaks.length && <li style={S.muted}>Nothing leaking.</li>}
+            </ul>
+          </Card>
+          <Card title={`Waiting on you · ${waiting.length}`} id="wom">
+            <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+              {waiting.slice(0, 6).map((w, i) => <li key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}><span>{w.text}</span><Btn small href={w.href} kind={i === 0 ? 'primary' : 'secondary'}>Review</Btn></li>)}
+              {!waiting.length && <li style={S.muted}>Nothing waiting.</li>}
+            </ul>
+          </Card>
+        </div>
+      </div>
+
+      <Card title="Campaign scoreboard" id="camp" aside={<Link href={routes.outboundCampaigns} style={{ fontSize: 13, fontWeight: 600 }}>All campaigns</Link>}>
+        <div style={{ overflowX: 'auto', marginTop: 12 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
+            <thead><tr>{['Campaign', 'Owner', 'Accounts', 'Interested replies', 'Meetings', 'SQLs', 'Status'].map((h) => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {live.map((c) => {
+                const ns = c.sent === 0 && (c.status === 'review' || c.status === 'draft');
+                return (
+                  <tr key={c.id}>
+                    <td style={S.td}><Link href={campaignPath(c.id)} style={{ fontWeight: 600 }}>{c.name}</Link><div style={{ ...S.muted, fontSize: 12 }}>{c.offerName}</div></td>
+                    <td style={S.td}>{c.ownerName?.split(' ')[0] ?? (c.name.includes('Partner') ? 'Partner A' : '-')}</td>
+                    <td style={S.td}>{c.accounts}</td>
+                    <td style={S.td}>{ns ? 'not started' : c.interested}</td>
+                    <td style={S.td}>{ns ? 'not started' : c.meetings}</td>
+                    <td style={{ ...S.td, fontWeight: 600, color: '#1a1f36' }}>{ns ? 'not started' : c.sqls}</td>
+                    <td style={S.td}><Pill tone={CAMPAIGN_STATUS[c.status]}>{CAMPAIGN_STATUS[c.status] ?? c.status}</Pill></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(420px,1fr))', gap: 16, alignItems: 'start' }}>
+        <Card title="Engine health" id="eng">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10, marginTop: 12 }}>
+            {engines.map((e) => (
+              <Link key={e.name} href={e.href} style={{ display: 'block', padding: 12, borderRadius: 6, background: '#f4f5f8', color: '#3c4257' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#4f566b' }}>{e.name}</div>
+                <div style={{ font: '700 18px Montserrat,sans-serif', color: '#1a1f36', margin: '4px 0' }}>{e.value}</div>
+                <div style={{ fontSize: 12 }}>{e.note}</div>
+              </Link>
+            ))}
+          </div>
+        </Card>
+        <Card title="Coverage map" id="cov" sub="What is live per offering. Empty cells offer a starter play.">
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,1.6fr) repeat(4,minmax(56px,1fr))', gap: 4, fontSize: 12, marginTop: 10 }}>
+            <span />{['Content', 'Inbound', 'Outbound', 'Referrals'].map((h) => <span key={h} style={{ fontWeight: 600, textAlign: 'center' }}>{h}</span>)}
+            {(offers ?? []).map((o) => {
+              const [c, i, r] = STATIC_COVERAGE[o.code] ?? ['None', 'None', 'None'];
+              return [o.name, c, i, outboundCov(o.id), r].map((v, idx) => idx === 0
+                ? <span key={o.id + idx} style={{ fontSize: 13, padding: '5px 0', color: '#1a1f36' }}>{v}</span>
+                : <span key={o.id + idx} style={{ fontWeight: 600, textAlign: 'center', padding: '5px 2px', borderRadius: 4, background: covTone[v][0], color: covTone[v][1] }}>{v}</span>);
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <KpiPanel kpi={kpi} />
     </main>
   );
 }

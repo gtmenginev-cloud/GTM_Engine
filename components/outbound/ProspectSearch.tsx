@@ -1,112 +1,112 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { Button } from '@/components/Button';
-import { SectionCard } from '@/components/SectionCard';
-import { addApolloCompanies, addCrmAccounts, searchApolloCompanies, type ProspectCompany } from '@/lib/actions/outbound';
+import { useEffect, useState, useTransition, type CSSProperties } from 'react';
+import { addProspects, searchProspects, type ProspectFilters, type ProspectRow } from '@/lib/actions/prospects';
 
-type Crm = { id: string; name: string; domain: string; industry: string | null; employees: number | null; locked: boolean };
-const RANGES = ['1,10', '11,50', '51,200', '201,500', '501,1000', '1001,5000'];
+/** Prospect search (design/screens/Outbound-Prospect.dc.html): ICP filters, people results, enrich work email only. */
+const chip = (bg: string, fg: string): CSSProperties => ({ fontSize: 12, fontWeight: 600, padding: '4px 8px', borderRadius: 5, background: bg, color: fg, display: 'inline-flex', gap: 4, alignItems: 'center' });
+const pill = (bg: string, fg: string): CSSProperties => ({ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: bg, color: fg, whiteSpace: 'nowrap' });
+const CRM_TONE: Record<ProspectRow['crm'], [string, string]> = { 'In CRM': ['#f4f5f8', '#1a1f36'], New: ['#eaf8f1', '#156b42'], Client: ['#fdecec', '#b92525'], 'Partner lock': ['#fff6e5', '#945b00'], 'Do not contact': ['#fdecec', '#b92525'], Excluded: ['#fdecec', '#b92525'] };
+const BLOCKED = new Set(['Client', 'Partner lock', 'Do not contact', 'Excluded']);
+const th: CSSProperties = { fontSize: 12, fontWeight: 600, color: '#68737d', textAlign: 'left', padding: '8px 10px', background: '#f4f5f8' };
+const td: CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid rgba(60,66,87,.08)' };
+const card: CSSProperties = { background: '#fff', border: '1px solid rgba(60,66,87,.12)', borderRadius: 8 };
 
-export function ProspectSearch({ campaigns, defaultCampaign, crm, crmQuery, apolloConfigured }: { campaigns: { id: string; label: string }[]; defaultCampaign: string | null; crm: Crm[]; crmQuery: string; apolloConfigured: boolean }) {
+function ChipList({ label, values, onChange, tone = ['#eef0ff', '#2530b0'] }: { label: string; values: string[]; onChange: (v: string[]) => void; tone?: [string, string] }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#1a1f36', margin: '0 0 6px' }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {values.map((v) => <span key={v} style={chip(tone[0], tone[1])}>{v}<button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} style={{ border: 0, background: 'none', color: tone[1], cursor: 'pointer', padding: 0 }}>×</button></span>)}
+        <input aria-label={`Add ${label}`} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { e.preventDefault(); onChange([...values, draft.trim()]); setDraft(''); } }} placeholder="+ add" style={{ border: 0, outline: 0, fontSize: 12, width: 60, background: 'none' }} />
+      </div>
+    </div>
+  );
+}
+
+export function ProspectSearch({ campaigns, defaultCampaign, preset, apolloConfigured, budgetLeft }: { campaigns: { id: string; label: string; short: string }[]; defaultCampaign: string | null; preset: { name: string; filters: ProspectFilters }; apolloConfigured: boolean; budgetLeft: number | null }) {
   const [campaign, setCampaign] = useState(defaultCampaign ?? campaigns[0]?.id ?? '');
-  const [results, setResults] = useState<ProspectCompany[] | null>(null);
+  const [f, setF] = useState<ProspectFilters>(preset.filters);
+  const [rows, setRows] = useState<ProspectRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [source, setSource] = useState<'apollo' | 'crm'>(apolloConfigured ? 'apollo' : 'crm');
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [crmSel, setCrmSel] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-
-  const search = (fd: FormData) =>
-    start(async () => {
-      setMsg(null);
-      const r = await searchApolloCompanies({ name: String(fd.get('name') || ''), locations: String(fd.get('loc') || '').split(',').map((s) => s.trim()).filter(Boolean), employeeRanges: fd.getAll('size').map(String) });
-      if (!r.ok) return setMsg(r.error);
-      setResults(r.companies);
-      setTotal(r.total);
-      setSel(new Set());
-    });
-  const chosen = (results ?? []).filter((c) => sel.has(c.apolloId) && c.domain && !c.blocked);
-  const newOnes = chosen.filter((c) => !c.inCrm).length;
-  const add = () =>
-    start(async () => {
-      const r = await addApolloCompanies(campaign, chosen.map((c) => ({ apolloId: c.apolloId, name: c.name, domain: c.domain! })));
-      if (!r.ok) return setMsg(r.error);
-      setMsg(`Added ${r.added}.${r.skipped.length ? ` Skipped: ${r.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}` : ''}`);
-      router.push(`/outbound/${campaign}?tab=research`);
-    });
-  const addCrm = () =>
-    start(async () => {
-      const r = await addCrmAccounts(campaign, [...crmSel]);
-      if (!r.ok) return setMsg(r.error);
-      router.push(`/outbound/${campaign}?tab=research`);
-    });
+  const search = (filters = f) => start(async () => {
+    const r = await searchProspects(filters);
+    if (!r.ok) return setMsg(r.error);
+    setRows(r.rows); setTotal(r.total); setSource(r.source); setSel(new Set());
+  });
+  useEffect(() => { search(preset.filters); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const chosen = rows.filter((r) => sel.has(r.key) && !BLOCKED.has(r.crm));
+  const credits = chosen.filter((r) => r.source === 'apollo').length;
+  const add = () => start(async () => {
+    const r = await addProspects(campaign, chosen);
+    if (!r.ok) return setMsg(r.error);
+    setMsg(`Added ${r.added}.${r.skipped.length ? ` Skipped: ${r.skipped.join(', ')}` : ''}`);
+    router.push(`/outbound/${campaign}?tab=research`);
+  });
+  const camp = campaigns.find((c) => c.id === campaign);
 
   return (
-    <>
-      <label className="field" style={{ maxWidth: 520 }}>Add to campaign
-        <select className="input" value={campaign} onChange={(e) => setCampaign(e.target.value)}>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-      </label>
-      {msg && <div role="status" className="tag tag--primary" style={{ whiteSpace: 'normal' }}>{msg}</div>}
+    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <aside style={{ ...card, padding: 16, flex: '0 0 274px', display: 'flex', flexDirection: 'column', gap: 16, boxSizing: 'border-box' }} aria-label="Filters">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 style={{ font: '600 17px Montserrat,Inter,sans-serif', color: '#1a1f36', margin: 0 }}>Filters</h2><span style={pill('#eef0ff', '#2530b0')}>ICP: {preset.name}</span></div>
+        <label style={{ fontSize: 13, fontWeight: 600, color: '#1a1f36' }}>Campaign
+          <select className="input" value={campaign} onChange={(e) => setCampaign(e.target.value)} style={{ marginTop: 6, fontWeight: 400 }}>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+        </label>
+        <ChipList label="Job titles" values={f.titles} onChange={(titles) => setF({ ...f, titles })} />
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#1a1f36', margin: '0 0 6px' }}>Employees</div>
+          <select className="input" value={f.employees} onChange={(e) => setF({ ...f, employees: e.target.value })}><option value="1,50">1 to 50</option><option value="50,500">50 to 500</option><option value="50,1000">50 to 1,000</option><option value="500,5000">500 to 5,000</option></select>
+        </div>
+        <ChipList label="Location" values={f.locations} onChange={(locations) => setF({ ...f, locations })} />
+        <ChipList label="Industry" values={f.industries} onChange={(industries) => setF({ ...f, industries })} />
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#1a1f36', margin: '0 0 6px' }}>Exclude</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{['IT services', 'Clients', 'Do not contact'].map((x) => <span key={x} style={chip('#fdecec', '#b92525')}>{x}</span>)}</div>
+        </div>
+        <button type="button" onClick={() => search()} disabled={pending} style={{ minHeight: 36, borderRadius: 5, border: 0, background: '#505cfd', color: '#fff', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>{pending ? 'Searching…' : 'Search'}</button>
+        <p style={{ fontSize: 12, color: '#68737d', margin: 0 }}>Revenue is checked later by research from public sources; Apollo revenue alone does not pass Gate 1.</p>
+      </aside>
 
-      <SectionCard title="Apollo company search" subtitle="Company search costs 1 Apollo credit per page of 25. Adding a new company enriches it once (1 credit) for headcount, industry and technologies. Emails are enriched later, only for contacts at accounts that pass research.">
-        {!apolloConfigured && <div role="alert" className="tag tag--danger" style={{ marginTop: 8 }}>APOLLO_API_KEY is not set on the server.</div>}
-        <form action={search} className="stack" style={{ gap: 10, marginTop: 12 }}>
-          <div className="row">
-            <label className="field" style={{ flex: 1 }}>Company name contains<input className="input" name="name" placeholder="e.g. lending" /></label>
-            <label className="field" style={{ flex: 1 }}>Locations (comma separated)<input className="input" name="loc" defaultValue="United States" /></label>
-          </div>
-          <fieldset className="row" style={{ border: 0, padding: 0 }}>
-            <legend className="field">Employees</legend>
-            {RANGES.map((r) => <label key={r} className="row" style={{ fontSize: 13 }}><input type="checkbox" name="size" value={r} defaultChecked={r === '51,200' || r === '201,500'} /> {r.replace(',', ' to ')}</label>)}
-          </fieldset>
-          <p className="muted-sm" style={{ margin: 0 }}>Revenue is checked later by research from public sources; Apollo revenue alone does not pass Gate 1. Clients, partner-locked and do-not-contact companies are blocked.</p>
-          <div><Button type="submit" variant="primary" disabled={pending || !apolloConfigured}>{pending ? 'Searching…' : 'Search (1 credit)'}</Button></div>
-        </form>
-        {results && (
-          <>
-            <p className="muted-sm">{total.toLocaleString()} companies match · showing {results.length}</p>
-            <table className="table">
-              <thead><tr><th scope="col">Select</th><th scope="col">Company</th><th scope="col">Domain</th><th scope="col">In CRM?</th><th scope="col">Status</th></tr></thead>
-              <tbody>
-                {results.map((c) => (
-                  <tr key={c.apolloId}>
-                    <td><input type="checkbox" aria-label={`Select ${c.name}`} disabled={Boolean(c.blocked) || !c.domain} checked={sel.has(c.apolloId)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(c.apolloId); else n.delete(c.apolloId); return n; })} /></td>
-                    <td>{c.name}</td><td>{c.domain ?? 'no domain'}</td><td>{c.inCrm ? 'Yes' : 'No'}</td>
-                    <td>{c.blocked ? <span className="tag tag--danger">Blocked: {c.blocked}</span> : <span className="tag tag--success">Eligible</span>}</td>
+      <div style={{ flex: '999 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ fontSize: 13, color: '#68737d' }}>{source === 'apollo' ? `${total.toLocaleString()} people in Apollo · showing ${rows.length}` : `Apollo is not connected (APOLLO_API_KEY): searching the CRM's ${rows.length} matching contacts instead`}</div>
+        {msg && <div role="status" className="tag tag--primary" style={{ whiteSpace: 'normal' }}>{msg}</div>}
+        <div style={{ ...card, overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 700 }}>
+            <thead><tr><th style={{ ...th, width: 40 }}><span className="visually-hidden">Select</span></th>{['Person', 'Company', 'Location', 'In our CRM?', 'Email'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((r) => {
+                const blocked = BLOCKED.has(r.crm);
+                const on = sel.has(r.key);
+                return (
+                  <tr key={r.key} style={{ background: on ? '#f7f8ff' : undefined }}>
+                    <td style={td}><input type="checkbox" aria-label={`Select ${r.name}`} disabled={blocked} checked={on} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(r.key); else n.delete(r.key); return n; })} style={{ width: 18, height: 18 }} /></td>
+                    <td style={td}><strong style={{ color: '#1a1f36' }}>{r.name}</strong><div style={{ fontSize: 12, color: '#68737d' }}>{r.title}</div></td>
+                    <td style={td}>{r.company}<div style={{ fontSize: 12, color: '#68737d' }}>{r.size ? `${r.size} people` : ''}</div></td>
+                    <td style={td}>{r.location ?? '-'}</td>
+                    <td style={td}><span style={pill(CRM_TONE[r.crm][0], CRM_TONE[r.crm][1])}>{r.crm}</span></td>
+                    <td style={{ ...td, color: r.email.startsWith('hidden') ? '#68737d' : '#3c4257' }}>{r.email}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="row" style={{ marginTop: 10 }}>
-              <span>{chosen.length} selected · {newOnes} new · estimated {newOnes} Apollo credit{newOnes === 1 ? '' : 's'} (enrichment)</span>
-              <Button variant="primary" onClick={add} disabled={pending || !chosen.length || !campaign}>Enrich and add</Button>
-            </div>
-          </>
-        )}
-      </SectionCard>
-
-      <SectionCard title="From the CRM" subtitle="Target accounts already in the CRM. 0 credits.">
-        <form method="get" className="row" style={{ marginTop: 10 }}>
-          {defaultCampaign && <input type="hidden" name="campaign" value={defaultCampaign} />}
-          <input className="input" name="q" defaultValue={crmQuery} placeholder="Search by name" style={{ maxWidth: 320 }} />
-          <Button type="submit">Search CRM</Button>
-        </form>
-        <table className="table" style={{ marginTop: 10 }}>
-          <thead><tr><th scope="col">Select</th><th scope="col">Account</th><th scope="col">Industry</th><th scope="col">Employees</th></tr></thead>
-          <tbody>
-            {crm.map((a) => (
-              <tr key={a.id}>
-                <td><input type="checkbox" aria-label={`Select ${a.name}`} disabled={a.locked} checked={crmSel.has(a.id)} onChange={(e) => setCrmSel((s) => { const n = new Set(s); if (e.target.checked) n.add(a.id); else n.delete(a.id); return n; })} /></td>
-                <td>{a.name} <span className="muted-sm">{a.domain}</span>{a.locked && <span className="tag tag--danger" style={{ marginLeft: 6 }}>Locked</span>}</td><td>{a.industry}</td><td>{a.employees}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="row" style={{ marginTop: 10 }}><Button variant="primary" onClick={addCrm} disabled={pending || !crmSel.size || !campaign}>Add {crmSel.size} to campaign</Button></div>
-      </SectionCard>
-    </>
+                );
+              })}
+              {!rows.length && <tr><td style={td} colSpan={6}>{pending ? 'Searching…' : 'No matches. Adjust the filters.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 14 }}><strong style={{ color: '#1a1f36' }}>{chosen.length} selected</strong> · {source === 'apollo' ? <>enrich work email only · estimated <strong style={{ color: '#1a1f36' }}>{credits} credit{credits === 1 ? '' : 's'}</strong></> : 'already in the CRM · 0 credits'}{budgetLeft !== null ? ` · campaign budget left ${budgetLeft.toLocaleString()}` : ''}</div>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: '#68737d' }} title="Phones are never revealed by default (D13); it needs a webhook and is out of hackathon scope."><input type="checkbox" disabled style={{ width: 18, height: 18 }} /> Also reveal phone (up to 8 more credits each)</label>
+            <button type="button" onClick={add} disabled={pending || !chosen.length || !campaign} style={{ minHeight: 36, padding: '0 14px', borderRadius: 5, border: 0, background: chosen.length ? '#505cfd' : '#a2a9b0', color: '#fff', font: '600 13px Inter,sans-serif', cursor: chosen.length ? 'pointer' : 'not-allowed' }}>{source === 'apollo' ? 'Enrich and add' : 'Add'} to {camp?.short ?? 'campaign'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

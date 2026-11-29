@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const [state, offers, inbox, brain, sent] = await Promise.all([
     supabase.from('system_state').select('kill_switch').maybeSingle(),
     supabase.from('offers').select('id, name').eq('active', true).order('code'),
-    supabase.from('approvals').select('id', { count: 'exact', head: true }).eq('state', 'pending'),
+    supabase.from('approvals').select('id', { count: 'exact', head: true }).eq('state', 'pending').eq('approver_user_id', user.id),
     supabase.from('proof_items').select('id', { count: 'exact', head: true }).in('status', ['stale', 'conflicted']),
     supabase.from('touches').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('sent_at', startOfDay.toISOString()),
   ]);

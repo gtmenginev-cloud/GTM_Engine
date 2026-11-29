@@ -14,7 +14,7 @@ const base = process.env.SMOKE_URL ?? 'http://localhost:3000';
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${msg}`); if (!ok) process.exitCode = 1; };
 
-const { data: camp } = await db.from('campaigns').select('id').eq('name', 'FinTech wave 3').single();
+const { data: camp } = await db.from('campaigns').select('id').eq('name', 'OutSystems Exit · wave 3').single();
 const campaignId = camp!.id as string;
 const d = 'smoke-quarry-lending.example';
 await db.from('accounts').delete().eq('domain', d);
@@ -51,11 +51,15 @@ await page.getByRole('button', { name: 'Correct this answer' }).click();
 await page.fill('input[name=value]', '152000000');
 await page.fill('input[name=source]', 'https://press.example/quarry-annual-report');
 await page.getByRole('button', { name: 'Save override' }).click();
-await page.waitForTimeout(1500);
+for (let i = 0; i < 20; i++) {
+  const { data } = await db.from('research_answers').select('overridden_by').eq('account_id', accountId).eq('question_key', 'revenue_public').single();
+  if (data?.overridden_by) break;
+  await page.waitForTimeout(500);
+}
 const { data: ov } = await db.from('research_answers').select('value, overridden_by, author').eq('account_id', accountId).eq('question_key', 'revenue_public').single();
 check(ov?.value === '152000000' && Boolean(ov?.overridden_by) && ov?.author === 'user', 'override saved with the user');
 await page.reload();
-check((await page.getByText('· overridden').count()) >= 1, 'overridden cell is marked in the table');
+check((await page.getByText('Overridden by a person').count()) >= 1, 'overridden cell is marked in the table');
 
 await page.getByRole('button', { name: /Run research/ }).click();
 await page.getByText('Firecrawl credits', { exact: true }).waitFor();

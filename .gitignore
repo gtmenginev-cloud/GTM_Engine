@@ -9,3 +9,7 @@ next-env.d.ts
 .env.local
 .env.*.local
 gtm-engine-handoff.zip
+
+# Google OAuth client secret downloads: never commit
+client_secret_*.json
+*.apps.googleusercontent.com.json

@@ -12,7 +12,7 @@ import { runGuards } from '../../lib/guards/run';
 import { processIncoming } from '../../lib/pipeline/execute';
 import { loadEffectiveRecipe } from '../../lib/research/load';
 
-process.loadEnvFile?.('.env.local');
+process.loadEnvFile?.(process.env.DEMO_ENV_FILE ?? '.env.local'); // DEMO_ENV_FILE=.env to load into the hosted project
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const must = <T,>(r: { data: T; error: { message: string } | null }, what: string): NonNullable<T> => { if (r.error || r.data === null) throw new Error(`${what}: ${r.error?.message}`); return r.data as NonNullable<T>; };
 
@@ -26,7 +26,9 @@ if (already) { console.log('Demo data already loaded. Run npm run db:reset for a
 
 // ---------------------------------------------------------------- users and campaigns
 const uid = async (email: string) => (await db.from('profiles').select('user_id').eq('email', email).maybeSingle()).data?.user_id ?? null;
-const U = { manager: await uid('dev.manager@indexnine.com'), campaigns: await uid('dev.campaigns@indexnine.com'), seller: await uid('dev.seller@indexnine.com'), seller2: await uid('dev.seller2@indexnine.com') };
+// Hosted projects have no dev users: fall back to the first real user holding the role (null if nobody has signed in yet).
+const byRole = async (role: string) => (await db.from('user_roles').select('user_id').eq('role', role).limit(1).maybeSingle()).data?.user_id ?? null;
+const U = { manager: (await uid('dev.manager@indexnine.com')) ?? (await byRole('manager')), campaigns: (await uid('dev.campaigns@indexnine.com')) ?? (await byRole('campaigns')), seller: (await uid('dev.seller@indexnine.com')) ?? (await byRole('seller')), seller2: (await uid('dev.seller2@indexnine.com')) ?? (await byRole('seller')) };
 const camps = must(await db.from('campaigns').select('id, name, offer_id'), 'campaigns');
 const C = (name: string) => camps.find((c) => c.name === name)!.id as string;
 const W3 = C('OutSystems Exit · wave 3'), VERT = C('AI-First Testing · verticals'), CU = C('AI-First Testing · credit unions'), EU = C('OutSystems Exit · Europe'), PA = C('OutSystems via Partner A'), RF = C('Robot Framework displacement');

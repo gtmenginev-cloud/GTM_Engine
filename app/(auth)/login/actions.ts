@@ -43,7 +43,8 @@ export async function signInWithGoogle(formData: FormData) {
     options: {
       redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
       // Google shows only accounts on this Workspace domain. Not a security control; the callback and DB trigger are.
-      queryParams: { hd: serverEnv.allowedEmailDomain(), prompt: 'select_account' },
+      // Skipped for public email domains (gmail.com is allowed only for testing).
+      queryParams: /^(gmail|googlemail)\.com$/.test(serverEnv.allowedEmailDomain()) ? { prompt: 'select_account' } : { hd: serverEnv.allowedEmailDomain(), prompt: 'select_account' },
     },
   });
   if (error || !data.url) redirect(`/login?error=${encodeURIComponent(error?.message ?? 'Could not start Google sign-in')}`);

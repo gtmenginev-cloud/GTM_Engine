@@ -123,3 +123,19 @@ a.card:hover { border-color: var(--color-primary); color: var(--color-text); }
 }
 .toast__close { background: none; border: 0; color: #fff; margin-left: 8px; cursor: pointer; font-size: 16px; }
 .killbar { background: var(--color-danger-soft); color: var(--color-danger); border-bottom: 1px solid var(--color-danger-border); padding: 8px 24px; font-size: 13px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
+.tabs__tab { padding: 8px 12px; font-size: 14px; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs__tab[aria-current='page'] { color: var(--color-primary-strong); border-bottom-color: var(--color-primary); font-weight: 600; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(26, 31, 54, 0.25); z-index: 40; }
+.drawer { position: absolute; right: 0; top: 0; bottom: 0; width: min(480px, 100%); background: var(--color-surface); box-shadow: var(--shadow-menu); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.crumbs { font-size: 13px; color: var(--color-text-muted); }
+.crumbs span + span::before { content: ' › '; }
+.cell-btn { all: unset; cursor: pointer; display: block; padding: 6px 8px; border-radius: var(--radius-sm); min-width: 90px; }
+.cell-btn:hover, .cell-btn:focus-visible { background: var(--color-surface-muted); outline: 2px solid var(--color-primary-soft); }
+.cell--low { background: var(--color-warning-soft); }
+.cell--override { box-shadow: inset 3px 0 0 var(--color-primary); }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-text-secondary); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv dt { color: var(--color-text-muted); } .kv dd { margin: 0; color: var(--color-heading); }
+blockquote.quote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--color-primary); background: var(--color-surface-muted); font-size: 13px; }

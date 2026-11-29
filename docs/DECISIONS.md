@@ -34,6 +34,10 @@ Add a row for every small decision you make. Ask the team before changing anythi
 | D28 | KPI source | Decided (small) | KPI funnel counts `events` of kinds `kpi.signal`, `kpi.icp_qualified`, `kpi.contacted`, `kpi.engaged`, `kpi.meeting`, `kpi.qualified_outcome`; past waves 1 and 2 are seeded as the baseline (MOCK) | 29 Nov |
 | D29 | Allowed domain | Decided (small) | Enforced three times: Google `hd` hint, `/auth/callback` check against `ALLOWED_EMAIL_DOMAIN`, and an `auth.users` trigger reading `system_state.allowed_email_domain` | 29 Nov |
 | D30 | Roles for new users | Decided (small) | New users get no role; an admin grants one (`npm run grant-role` or Admin screen). Users without a role see nothing (RLS) | 29 Nov |
+| D31 | Worker trigger | Decided (small) | Vercel Hobby cron runs at most daily, so: (a) "Run research" drains jobs right away with Next `after()`; (b) Supabase `pg_cron` + `pg_net` POSTs `/api/worker` every minute in hosted environments (see README); (c) "Process now" button. `maxDuration` 60 s with a 50 s drain deadline (conservative; not verified against current Vercel limits) | 29 Nov |
+| D32 | Apollo prospect flow | Decided (small) | Company search (1 credit/page) → add selected companies, enriching each new one once (1 credit) for headcount, industry, technologies → research → only then free people search and email-only enrichment for chosen contacts (research first, enrich second, D13) | 29 Nov |
+| D33 | Grounding check | Decided (small) | An extracted answer whose URL is not among the provided sources becomes Unknown; one whose quote is not found on the cited page is capped at confidence 40 and needs review (Gate 3) | 29 Nov |
+| D34 | Gemini model defaults | Decided (small) | `gemini-3.5-flash-lite` (extraction, classification) and `gemini-3.8-flash` (drafting), read from the Gemini models page on 29 Nov; overridable with `GEMINI_MODEL_EXTRACT` / `GEMINI_MODEL_DRAFT`. Ledger records paid-tier USD so budgets reflect production cost | 29 Nov |
 
 ## Open questions
 - Written confirmation from organisers: pre-built code allowed; can a non-participant (Omkar) contribute code?

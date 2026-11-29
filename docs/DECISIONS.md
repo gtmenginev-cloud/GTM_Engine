@@ -38,6 +38,10 @@ Add a row for every small decision you make. Ask the team before changing anythi
 | D32 | Apollo prospect flow | Decided (small) | Company search (1 credit/page) → add selected companies, enriching each new one once (1 credit) for headcount, industry, technologies → research → only then free people search and email-only enrichment for chosen contacts (research first, enrich second, D13) | 29 Nov |
 | D33 | Grounding check | Decided (small) | An extracted answer whose URL is not among the provided sources becomes Unknown; one whose quote is not found on the cited page is capped at confidence 40 and needs review (Gate 3) | 29 Nov |
 | D34 | Gemini model defaults | Decided (small) | `gemini-3.5-flash-lite` (extraction, classification) and `gemini-3.8-flash` (drafting), read from the Gemini models page on 29 Nov; overridable with `GEMINI_MODEL_EXTRACT` / `GEMINI_MODEL_DRAFT`. Ledger records paid-tier USD so budgets reflect production cost | 29 Nov |
+| D35 | Hackathon send safety | Decided (small) | Every send is redirected to `TEST_RECIPIENT_MAILBOX`; the intended contact is recorded on the touch (`to_email`) and the actual address in `delivered_to`. Sending refuses to run without a test mailbox unless `ALLOW_REAL_RECIPIENTS=true` | 29 Nov |
+| D36 | Reply classification | Decided (small) | Deterministic rules first (bounce, unsubscribe, out-of-office, not interested, later, interested), Gemini only for the rest; without a key the reply is stored as "needs classification" | 29 Nov |
+| D37 | Approver | Decided (small) | The approver is the campaign owner (named sender) or their delegate (`delegations.scope` starting `approve:outbound`); others see Nudge, logged as an event (Slack deferred, D5) | 29 Nov |
+| D38 | MOCK mail provider | Decided (small) | `MAIL_PROVIDER=mock` for local development and tests; touches sent with it are labelled "MOCK: not delivered"; "Simulate reply" exists only with it in development | 29 Nov |
 
 ## Open questions
 - Written confirmation from organisers: pre-built code allowed; can a non-participant (Omkar) contribute code?

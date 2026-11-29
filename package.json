@@ -17,7 +17,8 @@
     "grant-role": "tsx scripts/grant-role.ts",
     "test:unit": "tsx --conditions=react-server --test tests/unit/*.test.ts",
     "test:integration": "tsx --conditions=react-server --test --test-concurrency=1 tests/integration/*.test.ts",
-    "gmail:auth": "tsx scripts/gmail-auth.ts"
+    "gmail:auth": "tsx scripts/gmail-auth.ts",
+    "evals": "tsx --conditions=react-server evals/run.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

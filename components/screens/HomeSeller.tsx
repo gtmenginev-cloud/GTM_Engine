@@ -6,6 +6,7 @@ import { Grid } from '@/components/Grid';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { Tag, type Tone } from '@/components/Tag';
+import { StaticNotice } from '@/components/StaticNotice';
 import { PageFrame } from '@/components/shell/PageFrame';
 import { routes } from '@/lib/routes';
 
@@ -53,6 +54,7 @@ export function HomeSeller() {
           "Their VP Engineering replied to the QA Lead's intro asking for the low-code exit blueprint and said licences renew in March. No objections recorded yet. Likely ones: running both platforms during migration, and data parity.",
       }}
     >
+      <StaticNotice what="This Home" />
       <PageHeader title="Today, Rohan" subtitle="2 meetings · 6 open deals worth $310k · 1 deal needs attention" />
 
       <section aria-labelledby="seller-meetings" className="stack" style={{ gap: 12 }}>
@@ -95,7 +97,7 @@ export function HomeSeller() {
             </div>
             <div className="list-row">
               <div>
-                <div className="strong">Corvel Health · $40k · Discovery</div>
+                <div className="strong">Corbin Health · $40k · Discovery</div>
                 <div className="muted-sm">BANTT timeline missing</div>
               </div>
               <Tag tone="warning">Fill BANTT</Tag>

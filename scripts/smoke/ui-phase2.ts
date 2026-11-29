@@ -46,7 +46,7 @@ const { data: owner } = await db.from('campaigns').select('owner_user_id').eq('i
 const g6 = r1.gates.find((g) => g.gate === 6);
 check(g6?.result === 'pass', `gate 6 passes on a clean draft (${g6?.reason})`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 const page = await browser.newPage();
 await page.goto(`${base}/login`);
 await page.locator('summary').click();

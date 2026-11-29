@@ -7,7 +7,7 @@ const base = process.env.SMOKE_URL ?? 'http://localhost:3000';
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${msg}`); if (!ok) process.exitCode = 1; };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 const page = await browser.newPage();
 async function login(email: string) {
   await page.context().clearCookies();

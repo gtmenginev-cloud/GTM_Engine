@@ -42,6 +42,10 @@ Add a row for every small decision you make. Ask the team before changing anythi
 | D36 | Reply classification | Decided (small) | Deterministic rules first (bounce, unsubscribe, out-of-office, not interested, later, interested), Gemini only for the rest; without a key the reply is stored as "needs classification" | 29 Nov |
 | D37 | Approver | Decided (small) | The approver is the campaign owner (named sender) or their delegate (`delegations.scope` starting `approve:outbound`); others see Nudge, logged as an event (Slack deferred, D5) | 29 Nov |
 | D38 | MOCK mail provider | Decided (small) | `MAIL_PROVIDER=mock` for local development and tests; touches sent with it are labelled "MOCK: not delivered"; "Simulate reply" exists only with it in development | 29 Nov |
+| D39 | MCP auth | Decided (small) | Per-user connector tokens (`gtm_…`, SHA-256 hashed in `mcp_tokens`), accepted in the URL path (`/api/mcp/<token>`, for connectors without custom headers) or as a Bearer header; stateless Streamable HTTP. OAuth can replace it later | 29 Nov |
+| D40 | KPI meeting and qualified outcome | Decided (small) | A meeting activity on a contacted account = `kpi.meeting`; a new deal (stage Qualified meeting, SQL) on it = `kpi.qualified_outcome` (DB triggers) | 29 Nov |
+| D41 | Eval 15 | Decided (small) | Calls the real Gemini model; without `GEMINI_API_KEY` it is reported SKIPPED, never PASS | 29 Nov |
+| D42 | Static screens | Decided (small) | Content, Seller and Leadership Homes and the Inbound, Content Studio and Referrals engines are static mockups with a visible "Static mockup (roadmap)" notice; possibly-real names from the mockups were replaced with fictional ones | 29 Nov |
 
 ## Open questions
 - Written confirmation from organisers: pre-built code allowed; can a non-participant (Omkar) contribute code?

@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { StatTile } from '@/components/StatTile';
 import { Tag, type Tone } from '@/components/Tag';
+import { StaticNotice } from '@/components/StaticNotice';
 import { PageFrame } from '@/components/shell/PageFrame';
 import { routes } from '@/lib/routes';
 
@@ -68,9 +69,10 @@ export function HomeContent() {
         context: 'Content and search',
         question: 'Which proof items have we never used in content?',
         answer:
-          'Six active proof items have no content yet. The strongest: Vaultize (security compliance restored in 3 weeks, anonymized) and the GPTW Snowflake result (2,341 tables to 410 governed entities, named with approval).',
+          'Six active proof items have no content yet. The strongest: a security software company (security compliance restored in 3 weeks, anonymized) and a workplace research company result (2,341 tables to 410 governed entities, named with approval).',
       }}
     >
+      <StaticNotice what="This Home" />
       <PageHeader
         title="Content and search, Sanket"
         subtitle="7 of 12 posts shipped this month · AI visibility 21% across 50 tracked prompts"

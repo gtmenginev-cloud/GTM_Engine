@@ -31,7 +31,7 @@ const web = new FixtureWeb({ db, campaignId, accountId }, { [d]: { links: [`http
 const r = await runAccountResearch(db, { campaignId, accountId }, { llm, web });
 check(r.status === 'passed', `MOCK research run passed (${r.status} ${r.reason ?? ''})`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 const page = await browser.newPage();
 await page.goto(`${base}/login`);
 await page.locator('summary').click();

@@ -3,6 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BudgetExceededError, JobsPausedError, KillSwitchError } from '@/lib/budget/check';
 import { MissingKeyError } from '@/lib/providers/meter';
 import { runAccountResearch } from '@/lib/research/runner';
+import { executeTouch, fetchReplies } from '@/lib/pipeline/execute';
+import { prepareAccount } from '@/lib/outbound/prepare';
+import { runGuards } from '@/lib/guards/run';
 
 type Job = { id: string; kind: string; payload: Record<string, unknown>; attempts: number; max_attempts: number };
 type Handler = (db: SupabaseClient, job: Job) => Promise<unknown>;
@@ -10,6 +13,19 @@ type Handler = (db: SupabaseClient, job: Job) => Promise<unknown>;
 const handlers: Record<string, Handler> = {
   'research.account': (db, j) => runAccountResearch(db, { campaignId: String(j.payload.campaignId), accountId: String(j.payload.accountId), maxStage: (j.payload.maxStage as 1 | 2) ?? 2, jobId: j.id }),
   'lifecycle.recompute': async (db) => (await db.rpc('recompute_lifecycles_job')).data,
+  'send.touch': (db, j) => executeTouch(db, String(j.payload.touchId)),
+  'replies.fetch': (db) => fetchReplies(db),
+  'draft.account': (db, j) => prepareAccount(db, { campaignId: String(j.payload.campaignId), accountId: String(j.payload.accountId), userId: (j.payload.userId as string) ?? null }),
+  // Proof item edited while drafts cite it: those drafts return to guard check (GUARDRAILS edge case).
+  'guards.recheck': async (db, j) => {
+    const ids = (j.payload.artifactIds as string[]) ?? [];
+    for (const id of ids) {
+      const { data: a } = await db.from('artifacts').select('current_version').eq('id', id).single();
+      const { data: v } = a ? await db.from('artifact_versions').select('id').eq('artifact_id', id).eq('version', a.current_version).single() : { data: null };
+      if (v) await runGuards(db, id, v.id, 'draft', { judge: false });
+    }
+    return { rechecked: ids.length };
+  },
 };
 
 export function registerHandler(kind: string, h: Handler) {

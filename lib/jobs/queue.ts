@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type JobKind = 'research.account' | 'draft.account' | 'send.touch' | 'replies.fetch' | 'lifecycle.recompute';
+export type JobKind = 'research.account' | 'draft.account' | 'send.touch' | 'replies.fetch' | 'lifecycle.recompute' | 'guards.recheck';
 
 /** Enqueue with an idempotency key: the same key never creates a second job. */
 export async function enqueue(db: SupabaseClient, kind: JobKind, payload: Record<string, unknown>, idempotencyKey: string, opts: { runAfter?: Date; createdBy?: string | null } = {}) {

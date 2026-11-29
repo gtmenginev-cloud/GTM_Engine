@@ -14,7 +14,8 @@
     "db:reset": "supabase db reset && scripts/psql-local.sh -q < scripts/dev-users.sql",
     "db:dev-users": "scripts/psql-local.sh -q < scripts/dev-users.sql",
     "test:rls": "scripts/psql-local.sh -q < tests/rls.test.sql 2>&1 | grep -E \"PASS|FAIL|ERROR\"",
-    "grant-role": "tsx scripts/grant-role.ts"
+    "grant-role": "tsx scripts/grant-role.ts",
+    "test:unit": "tsx --test tests/unit/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -29,6 +30,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "playwright": "^1.65.1",
     "supabase": "^3.4.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"

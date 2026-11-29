@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CRM accounts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d;white-space:nowrap}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="accounts" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Accounts</h1>
+            <p class="muted" style="margin:4px 0 0">312 accounts · 91% verified · updates itself from email, calendar, billing, enrichment and site visits</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Import</button><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Merge 12 duplicates</button><button type="button" class="btn" style="background:#505cfd;color:#fff">New account</button></div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <sc-for list="{{views}}" as="v" hint-placeholder-count="7"><button type="button" onClick="{{v.pick}}" class="btn" style="min-height:32px;padding:0 12px;background:{{v.bg}};color:{{v.fg}}">{{v.label}} <span style="margin-left:6px;opacity:.8">{{v.n}}</span></button></sc-for>
+        </div>
+
+        <div class="card" style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;min-width:1080px">
+            <thead><tr><th class="th">Account</th><th class="th">Lifecycle</th><th class="th">Offering interest</th><th class="th">Tier</th><th class="th">Owner</th><th class="th">Lock</th><th class="th">Last touch</th><th class="th">Source</th><th class="th">Data</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+                <tr>
+                  <td class="td"><a href="CRM-Account.dc.html" style="font-weight:600">{{r.name}}</a><div class="muted" style="font-size:12px">{{r.meta}}</div></td>
+                  <td class="td"><span class="tag" style="background:{{r.lbg}};color:{{r.lfg}}">{{r.life}}</span></td>
+                  <td class="td">{{r.off}}</td><td class="td">{{r.tier}}</td><td class="td">{{r.owner}}</td>
+                  <td class="td" style="color:{{r.lockColor}};font-weight:600">{{r.lock}}</td>
+                  <td class="td">{{r.touch}}</td><td class="td">{{r.src}}</td>
+                  <td class="td" style="color:{{r.dColor}}">{{r.data}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin:0">Lifecycle changes on its own: a won deal makes a Current client; billing stopping makes a Past client; an interested reply or meeting makes Engaged. Sample data, synthetic.</p>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Accounts" question="Make a list: FinTech accounts with a live signal and a warm path." answer="Found 7 accounts. 3 already have an active sequence, so I left them out. The other 4 are saved as the list FinTech warm paths, Nov. FinEdge Corp and Larchmont Bank have the strongest paths." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const view = s.view || 'All';
+    const L = { Target: ['#f4f5f8', '#4f566b'], Engaged: ['#eef0ff', '#2530b0'], 'Open opportunity': ['#eef0ff', '#2530b0'], 'Current client': ['#eaf8f1', '#156b42'], 'Past client': ['#fff6e5', '#945b00'], Lost: ['#f4f5f8', '#4f566b'], Excluded: ['#fdecec', '#b92525'] };
+    const r = (name, meta, life, off, tier, owner, lock, touch, src, data) => ({ name, meta, life, off, tier, owner, lock, touch, src, data, lbg: L[life][0], lfg: L[life][1], lockColor: lock === 'None' ? '#68737d' : '#945b00', dColor: data.indexOf('Verified') === 0 ? '#156b42' : '#945b00' });
+    const all = [
+      r('FinEdge Corp', 'FinTech · 220 people · US', 'Open opportunity', 'A4', '1', 'Rohan', 'Referral in progress', 'Meeting today', 'Referral', 'Verified 3 days ago'),
+      r('Vantage Freight', 'Logistics · 260 · US', 'Open opportunity', 'A4', '1', 'Rohan', 'None', '16 days ago', 'Outbound', 'Verified 12 days ago'),
+      r('Meridian Credit Union', 'Credit union · 340 · US', 'Open opportunity', 'A3', '1', 'Rohan', 'None', '2 days ago', 'Referral', 'Verified 5 days ago'),
+      r('Halcyon Payments', 'FinTech · 310 · US', 'Engaged', 'A4', '1', 'Mauli', 'None', 'Email yesterday', 'Outbound', 'Verified today'),
+      r('Northgate Logistics', 'Logistics · 410 · US', 'Engaged', 'A4', '2', 'Partner A', 'Partner-owned to 28 Feb', 'Partner call', 'Partner', 'Verified 20 days ago'),
+      r('Tidewater Retail', 'Retail · 480 · US', 'Current client', 'A3, A1', '1', 'Priya', 'Client', 'Weekly', 'Inbound 2024', 'Billing active (Nov)'),
+      r('Kestrel Media', 'Media · 200 · UK', 'Past client', 'A2', '2', 'Rohan', 'None', '4 months ago', 'Outbound 2023', 'Billing stopped Oct'),
+      r('Corvel Health', 'Healthcare · 380 · US', 'Engaged', 'A4, B3', '2', 'Rohan', 'None', 'Concierge chat', 'Inbound', 'Revenue unconfirmed'),
+      r('Quarry Insurance', 'Insurance · 190 · US', 'Target', 'A4', '2', 'Mauli', 'None', 'Never', 'Apollo', 'Verified today'),
+      r('Pixelcraft Studio', 'Agency · 12 · US', 'Excluded', '-', '-', '-', 'Anti-ICP', 'Form 9 h ago', 'Clutch', 'Too small')
+    ];
+    const rows = view === 'All' ? all : all.filter(x => x.life === view);
+    const v = (label) => ({ label, n: String(label === 'All' ? all.length : all.filter(x => x.life === label).length), bg: view === label ? '#eef0ff' : '#f4f5f8', fg: view === label ? '#2530b0' : '#4f566b', pick: () => this.setState({ view: label }) });
+    return { askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }), views: [v('All'), v('Target'), v('Engaged'), v('Open opportunity'), v('Current client'), v('Past client'), v('Excluded')], rows };
+  }
+}
+</script>
+</body>
+</html>

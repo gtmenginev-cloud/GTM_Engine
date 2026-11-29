@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Referrals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.col{flex:1 1 190px;min-width:190px;background:#f4f5f8;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="referrals" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Referrals</h1>
+            <p class="muted" style="margin:4px 0 0">This quarter: 14 matches · 5 asks · 2 intros · 1 meeting · $40k referral-sourced pipeline</p>
+          </div>
+          <div style="display:flex;gap:8px"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Import partner list</button><button type="button" class="btn" style="background:#505cfd;color:#fff">Log a referral</button></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="tag" style="font-size:12px;padding:4px 10px">Employees 11 consented</span><span class="tag" style="font-size:12px;padding:4px 10px">Clients 6 champions</span><span class="tag" style="font-size:12px;padding:4px 10px">Past-client champions 9 tracked</span><span class="tag" style="font-size:12px;padding:4px 10px">Partners Partner A, Partner B</span><span class="tag" style="font-size:12px;padding:4px 10px">Investors and advisors 3</span>
+        </div>
+        <div role="tablist" aria-label="Referral sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:40px;padding:0 14px;border:0;background:none;border-bottom:2px solid {{t.line}};color:{{t.fg}};font:600 14px Inter,sans-serif;cursor:pointer">{{t.label}}</button></sc-for>
+        </div>
+
+        <sc-if value="{{isBoard}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">
+            <sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+              <section class="col" aria-label="{{c.name}}">
+                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#1a1f36"><span>{{c.name}}</span><span style="color:#68737d">{{c.n}}</span></div>
+                <sc-for list="{{c.cards}}" as="k" hint-placeholder-count="2">
+                  <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px">
+                    <span style="font-size:13px;font-weight:600;color:#1a1f36">{{k.target}}</span>
+                    <span style="font-size:12px;line-height:17px">{{k.path}}</span>
+                    <span style="display:flex;gap:4px;flex-wrap:wrap"><span class="tag">{{k.type}}</span><span class="tag" style="background:#f4f5f8;color:#4f566b">{{k.logged}}</span></span>
+                  </div>
+                </sc-for>
+              </section>
+            </sc-for>
+          </div>
+          <p class="muted" style="margin:0">How each step is logged: the ask is logged when the card is sent; the intro is logged when it goes from the referrer's mailbox, arrives at the tracking address by BCC, or the referrer taps "Done on LinkedIn".</p>
+        </sc-if>
+
+        <sc-if value="{{isPartners}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+            <div class="card" style="padding:16px">
+              <h2 style="font:600 16px Montserrat,sans-serif;margin:0 0 4px;color:#1a1f36">Account overlap</h2>
+              <p class="muted" style="margin:0 0 12px">Only overlaps are shown to either side</p>
+              <div style="display:grid;grid-template-columns:150px repeat(2,minmax(0,1fr));gap:6px;font-size:13px">
+                <span></span><span style="font-weight:600;text-align:center">Partner A customers</span><span style="font-weight:600;text-align:center">Partner B customers</span>
+                <span style="font-weight:600">Our targets</span><span style="text-align:center;padding:10px;border-radius:6px;background:#eef0ff;color:#2530b0;font-weight:700">14</span><span style="text-align:center;padding:10px;border-radius:6px;background:#eef0ff;color:#2530b0;font-weight:700">9</span>
+                <span style="font-weight:600">Our open deals</span><span style="text-align:center;padding:10px;border-radius:6px;background:#f4f5f8;font-weight:700">2</span><span style="text-align:center;padding:10px;border-radius:6px;background:#f4f5f8;font-weight:700">0</span>
+                <span style="font-weight:600">Our clients</span><span style="text-align:center;padding:10px;border-radius:6px;background:#f4f5f8;font-weight:700">1</span><span style="text-align:center;padding:10px;border-radius:6px;background:#f4f5f8;font-weight:700">2</span>
+              </div>
+            </div>
+            <div class="card" style="overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;min-width:480px">
+                <thead><tr><th class="th">Deal registration</th><th class="th">Partner</th><th class="th">Lock until</th><th class="th">Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="td"><strong style="color:#1a1f36">Northgate Logistics</strong><div class="muted" style="font-size:12px">OutSystems Product Rewrite</div></td><td class="td">Partner A · contact</td><td class="td">28 Feb</td><td class="td"><span class="tag" style="background:#fff6e5;color:#945b00">Needs approval</span></td></tr>
+                  <tr><td class="td"><strong style="color:#1a1f36">Kingsley Freight</strong><div class="muted" style="font-size:12px">OutSystems Product Rewrite</div></td><td class="td">Partner A · contact</td><td class="td">15 Jan</td><td class="td"><span class="tag" style="background:#eaf8f1;color:#156b42">Accepted</span></td></tr>
+                  <tr><td class="td"><strong style="color:#1a1f36">Larchmont Bank</strong><div class="muted" style="font-size:12px">AI-First Testing</div></td><td class="td">Partner B · contact</td><td class="td">-</td><td class="td"><span class="tag" style="background:#fdecec;color:#b92525">Conflict: we own it</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isChamps}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:860px">
+              <thead><tr><th class="th">Champion</th><th class="th">Was at</th><th class="th">Now at</th><th class="th">New company fit</th><th class="th">Relationship owner</th><th class="th"></th></tr></thead>
+              <tbody>
+                <tr><td class="td"><strong style="color:#1a1f36">Neha Kapoor</strong><div class="muted" style="font-size:12px">was Head of QA</div></td><td class="td">Kestrel Media (past client)</td><td class="td">VP Quality, Larchmont Bank · 3 weeks</td><td class="td"><span class="tag" style="background:#eaf8f1;color:#156b42">ICP · A3</span></td><td class="td">Rohan</td><td class="td"><button type="button" class="btn" style="background:#505cfd;color:#fff">Draft catch-up</button></td></tr>
+                <tr><td class="td"><strong style="color:#1a1f36">Tom Becker</strong><div class="muted" style="font-size:12px">was CTO</div></td><td class="td">Tidewater Retail (client)</td><td class="td">CTO, Pine Ridge Logistics · 6 weeks</td><td class="td"><span class="tag" style="background:#eaf8f1;color:#156b42">ICP · A4</span></td><td class="td">Priya</td><td class="td"><button type="button" class="btn" style="background:#505cfd;color:#fff">Draft catch-up</button></td></tr>
+                <tr><td class="td"><strong style="color:#1a1f36">Ravi Menon</strong><div class="muted" style="font-size:12px">was Engineering Manager</div></td><td class="td">Kestrel Media (past client)</td><td class="td">Director, Pixelcraft Studio</td><td class="td"><span class="tag" style="background:#f4f5f8;color:#4f566b">Not ICP</span></td><td class="td">Rohan</td><td class="td"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Keep in touch</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin:0">Detected by re-enriching tracked client and past-client contacts through Apollo every 30 days (about 1 credit each).</p>
+        </sc-if>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Referrals" question="Who at Indexnine knows someone at Larchmont Bank?" answer="Two paths. Neha Kapoor, VP Quality there, was Head of QA at Kestrel Media, our past client; Rohan owned that relationship. Also, a Senior Architect worked with Larchmont's CTO at Acme Bank for two years (consented work history). Note: Partner B also claims the account." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'board';
+    const mk = (key, label) => ({ label, on: tab === key, line: tab === key ? '#505cfd' : 'transparent', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    const k = (target, path, type, logged) => ({ target, path, type, logged });
+    const col = (name, cards) => ({ name, n: String(cards.length), cards });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      tabs: [mk('board', 'Asks and intros'), mk('partners', 'Partners'), mk('champs', 'Champions · 3'), mk('lead', 'Leaderboard')],
+      isBoard: tab === 'board' || tab === 'lead', isPartners: tab === 'partners', isChamps: tab === 'champs',
+      cols: [
+        col('Match found', [k('Larchmont Bank · CTO', 'Senior Architect, 2 years together at Acme Bank', 'Employee', 'matcher'), k('Pine Ridge Logistics · CTO', 'Former client champion, now CTO', 'Champion', 'job change')]),
+        col('Ask sent', [k('Quarry Insurance · VP Eng', 'Advisor from the board network', 'Investor', 'email sent'), k('Halcyon Payments · CTO', 'Delivery Manager, alumni tie', 'Employee', 'Slack card')]),
+        col('Accepted', [k('Brightline PropTech · CTO', 'Tidewater CTO (client) offered the intro', 'Client', 'Send it tapped')]),
+        col('Intro made', [k('FinEdge Corp · VP Eng', 'QA Lead', 'Employee', 'sent from Gmail'), k('Kingsley Freight · COO', 'Partner A', 'Partner', 'deal registered')]),
+        col('Meeting', [k('FinEdge Corp · VP Eng', 'Discovery Tue 11:30', 'Employee', 'calendar')]),
+        col('Opportunity', [k('Meridian CU', '$60k · Scoping', 'Employee', 'deal linked')])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

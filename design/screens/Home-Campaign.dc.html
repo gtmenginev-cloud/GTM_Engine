@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: campaigns and data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.h2{font:600 17px Montserrat,Inter,sans-serif;color:#1a1f36;margin:0}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.tab{min-height:36px;padding:0 12px;border-radius:5px;border:0;font:600 13px Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="home" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1240px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Today, Mauli</h1>
+            <p class="muted" style="margin:4px 0 0">Your goal: qualified leads. 2 of 5 SQLs this quarter.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="Outbound-Prospect.dc.html" style="background:#eaecef;color:#1a1f36">Find prospects</a><a class="btn" href="Outbound-Campaigns.dc.html" style="background:#505cfd;color:#fff">New campaign</a></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+          <sc-for list="{{stats}}" as="s" hint-placeholder-count="5">
+            <a class="card" href="{{s.href}}" style="padding:14px;color:#3c4257;display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:12px;font-weight:600;color:#4f566b">{{s.label}}</span>
+              <span style="font:700 24px Montserrat,sans-serif;color:#1a1f36">{{s.value}}</span>
+              <span style="font-size:12px">{{s.note}}</span>
+            </a>
+          </sc-for>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="tq" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2 id="tq" class="h2">Task queue</h2>
+              <div role="tablist" style="display:flex;gap:6px;flex-wrap:wrap">
+                <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" class="tab" onClick="{{t.pick}}" style="background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button></sc-for>
+              </div>
+            </div>
+            <ul style="list-style:none;margin:12px 0 0;padding:0">
+              <sc-for list="{{tasks}}" as="x" hint-placeholder-count="6">
+                <li style="display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid rgba(60,66,87,.08)">
+                  <span class="tag" style="background:{{x.tbg}};color:{{x.tfg}};min-width:72px;text-align:center">{{x.type}}</span>
+                  <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;color:#1a1f36">{{x.title}}</div><div class="muted" style="font-size:12px">{{x.sub}}</div></div>
+                  <a class="btn" href="{{x.href}}" style="background:{{x.bbg}};color:{{x.bfg}}">{{x.cta}}</a>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <section class="card" aria-labelledby="sig" style="padding:16px">
+              <h2 id="sig" class="h2">New signals on your accounts</h2>
+              <ul style="list-style:none;margin:10px 0 0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:10px">
+                <li><strong style="color:#1a1f36">Halcyon Payments</strong> posted 3 OutSystems migration roles · 2 days · <span class="tag">A4</span></li>
+                <li><strong style="color:#1a1f36">Meridian Credit Union</strong> new VP Engineering, 30 days in seat · <span class="tag">A3</span></li>
+                <li><strong style="color:#1a1f36">Vantage Freight</strong> visited the OutSystems migration page 3 times · <span class="tag">A4</span></li>
+                <li><strong style="color:#1a1f36">Brightline PropTech</strong> app store reviews mention release bugs · <span class="tag">A3</span></li>
+              </ul>
+            </section>
+            <section class="card" aria-labelledby="dh" style="padding:16px">
+              <h2 id="dh" class="h2">CRM data health</h2>
+              <ul style="list-style:none;margin:10px 0 0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:8px">
+                <li style="display:flex;justify-content:space-between"><span>Possible duplicate accounts</span><a href="CRM-Accounts.dc.html" style="font-weight:600">12</a></li>
+                <li style="display:flex;justify-content:space-between"><span>Contacts with bounced email</span><a href="CRM-Accounts.dc.html" style="font-weight:600">7</a></li>
+                <li style="display:flex;justify-content:space-between"><span>Clients with billing stopped this month</span><a href="CRM-Accounts.dc.html" style="font-weight:600">2 → Past client</a></li>
+                <li style="display:flex;justify-content:space-between"><span>Champions who changed jobs</span><a href="Referrals.dc.html" style="font-weight:600">3</a></li>
+              </ul>
+            </section>
+            <section class="card" aria-labelledby="soc" style="padding:16px">
+              <h2 id="soc" class="h2">Social this week</h2>
+              <p class="muted" style="margin:6px 0 0">3 posts scheduled (CEO, Govind, company page). 1 waiting on author approval.</p>
+              <a href="Content-Studio.dc.html" style="display:inline-block;margin-top:8px;font-size:13px;font-weight:600">Open calendar</a>
+            </section>
+          </div>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Your task queue" question="Which accounts should I work first today?" answer="Start with Halcyon Payments: fresh OutSystems hiring signal, revenue confirmed at $140M, and no owner lock. Then Meridian Credit Union: new VP Engineering, and Govind's QA Lead worked with her at a previous company, so ask for the intro before any cold email." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const askOpen = !!s.askOpen;
+    const tab = s.tab || 'all';
+    const T = { Approve: ['#eef0ff', '#2530b0'], Reply: ['#eaf8f1', '#156b42'], LinkedIn: ['#f4f5f8', '#4f566b'], Lead: ['#fff6e5', '#945b00'], Research: ['#f4f5f8', '#4f566b'] };
+    const task = (type, title, sub, cta, href, primary) => ({ type, title, sub, cta, href, tbg: T[type][0], tfg: T[type][1], bbg: primary ? '#505cfd' : '#eaecef', bfg: primary ? '#fff' : '#1a1f36' });
+    const all = [
+      task('Approve', '12 step-1 emails · OutSystems Exit wave 3', 'Grouped by cohort; 1 blocked by stale proof', 'Review', 'Inbox.dc.html', true),
+      task('Reply', 'FinEdge Corp: "Send the blueprint, then let us talk in Jan"', 'Classified: interested, later', 'Handle', 'Inbox.dc.html', true),
+      task('Lead', 'Inbound: Corvel Health CTO via Concierge', 'Fit 82 · waiting 40 min', 'Triage', 'Inbound.dc.html', true),
+      task('LinkedIn', 'Connect with VP Eng, Halcyon Payments', 'Step 2 · copy note and open LinkedIn', 'Open', '#'),
+      task('LinkedIn', 'Comment on Northgate CTO post', 'Step 3 · suggested comment ready', 'Open', '#'),
+      task('Research', '9 cells need review in A3 research table', 'Low confidence answers', 'Review', 'Outbound-Campaign.dc.html')
+    ];
+    const tasks = tab === 'all' ? all : all.filter(t => t.type === tab);
+    const mk = (key, label) => ({ label, on: tab === key, bg: tab === key ? '#eef0ff' : '#f4f5f8', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    return {
+      askOpen,
+      toggleAsk: () => this.setState({ askOpen: !askOpen }),
+      tabs: [mk('all', 'All 6'), mk('Approve', 'Approve'), mk('Reply', 'Replies'), mk('LinkedIn', 'LinkedIn')],
+      tasks,
+      stats: [
+        { label: 'Interested replies', value: '4', note: 'this month', href: 'Inbox.dc.html' },
+        { label: 'Meetings booked', value: '3', note: 'this month', href: 'CRM-Pipeline.dc.html' },
+        { label: 'Accounts through gates', value: '31', note: '9 waiting on research', href: 'Outbound-Campaign.dc.html' },
+        { label: 'Inbound leads', value: '3 new', note: 'median wait 40 min', href: 'Inbound.dc.html' },
+        { label: 'Apollo credits', value: '1,180', note: 'used this month of 3,000', href: 'Admin-Integrations.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

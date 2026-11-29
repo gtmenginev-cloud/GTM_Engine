@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inbound</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+.h2{font:600 16px Montserrat,sans-serif;color:#1a1f36;margin:0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="inbound" home="Home-Content.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Sanket" role="Content and search" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div>
+          <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Inbound</h1>
+          <p class="muted" style="margin:4px 0 0">14 leads this month · median speed-to-lead 1h 40m · AI visibility 21% · data from Semrush, GA4 and the website</p>
+        </div>
+        <div role="tablist" aria-label="Inbound sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:40px;padding:0 14px;border:0;background:none;border-bottom:2px solid {{t.line}};color:{{t.fg}};font:600 14px Inter,sans-serif;cursor:pointer">{{t.label}}</button></sc-for>
+        </div>
+
+        <sc-if value="{{isLeads}}" hint-placeholder-val="{{true}}">
+          <div class="card" style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:960px">
+              <thead><tr><th class="th">Lead</th><th class="th">Came from</th><th class="th">Fit</th><th class="th">BANTT so far</th><th class="th">Waiting</th><th class="th">Routed to</th><th class="th"></th></tr></thead>
+              <tbody>
+                <sc-for list="{{leads}}" as="l" hint-placeholder-count="5">
+                  <tr><td class="td"><strong style="color:#1a1f36">{{l.name}}</strong><div class="muted" style="font-size:12px">{{l.company}}</div></td><td class="td"><span class="tag" style="background:#f4f5f8;color:#4f566b">{{l.src}}</span><div class="muted" style="font-size:12px;margin-top:4px">{{l.detail}}</div></td><td class="td" style="font-weight:600;color:#1a1f36">{{l.fit}}</td><td class="td">{{l.bantt}}</td><td class="td" style="color:{{l.wColor}};font-weight:600">{{l.wait}}</td><td class="td">{{l.owner}}</td><td class="td"><a class="btn" href="CRM-Account.dc.html" style="background:#505cfd;color:#fff">Triage</a></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin:0">Routing: existing owner, then partner or referral lock, then offering owner. Anti-ICP leads get a polite reply and no booking link.</p>
+        </sc-if>
+
+        <sc-if value="{{isAi}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+            <div class="card" style="padding:14px"><div class="muted">Prompts tracked</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">50</div></div>
+            <div class="card" style="padding:14px"><div class="muted">Cited in</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">21%</div><div style="font-size:12px;color:#156b42;font-weight:600">Up 4 points in 30 days</div></div>
+            <div class="card" style="padding:14px"><div class="muted">Top competitor cited</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">38%</div></div>
+            <div class="card" style="padding:14px"><div class="muted">AI crawler visits</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">1,240</div><div class="muted" style="font-size:12px">this month</div></div>
+          </div>
+          <div class="card" style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:900px">
+              <thead><tr><th class="th">Buyer prompt</th><th class="th">Offering</th><th class="th">ChatGPT</th><th class="th">AI Mode</th><th class="th">Perplexity</th><th class="th">Gemini</th><th class="th"></th></tr></thead>
+              <tbody>
+                <sc-for list="{{prompts}}" as="p" hint-placeholder-count="5">
+                  <tr><td class="td" style="color:#1a1f36">{{p.q}}</td><td class="td"><span class="tag">{{p.o}}</span></td><td class="td" style="background:{{p.b1}};font-weight:600">{{p.c1}}</td><td class="td" style="background:{{p.b2}};font-weight:600">{{p.c2}}</td><td class="td" style="background:{{p.b3}};font-weight:600">{{p.c3}}</td><td class="td" style="background:{{p.b4}};font-weight:600">{{p.c4}}</td><td class="td"><a href="Content-Studio.dc.html" style="font-weight:600">{{p.cta}}</a></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin:0">Source: Semrush AI Visibility toolkit, synced daily. Cited = Indexnine appears as a cited source in that engine's answer.</p>
+        </sc-if>
+
+        <sc-if value="{{isPages}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:900px">
+              <thead><tr><th class="th">Page</th><th class="th">Visits (30 days)</th><th class="th">Leads</th><th class="th">Story version</th><th class="th">SEO</th><th class="th">Next step</th></tr></thead>
+              <tbody>
+                <tr><td class="td"><strong style="color:#1a1f36">OutSystems migration</strong></td><td class="td">1,920</td><td class="td">5</td><td class="td"><span class="tag" style="background:#eaf8f1;color:#156b42">V4</span></td><td class="td">Ranks #4 for "OutSystems migration partner"</td><td class="td">Add FAQ schema for AI answers</td></tr>
+                <tr><td class="td"><strong style="color:#1a1f36">Quality Engineering</strong></td><td class="td">1,310</td><td class="td">3</td><td class="td"><span class="tag" style="background:#fff6e5;color:#945b00">Pre-V4</span></td><td class="td">Lost 6 positions</td><td class="td">Rewrite around AI-first testing</td></tr>
+                <tr><td class="td"><strong style="color:#1a1f36">Homepage</strong></td><td class="td">6,400</td><td class="td">2</td><td class="td"><span class="tag" style="background:#fdecec;color:#b92525">Pre-V4</span></td><td class="td">Stable</td><td class="td">New headline and two families</td></tr>
+                <tr><td class="td"><strong style="color:#1a1f36">AI and ML Development</strong></td><td class="td">880</td><td class="td">1</td><td class="td"><span class="tag" style="background:#fff6e5;color:#945b00">Pre-V4</span></td><td class="td">Stable</td><td class="td">Map to B3 Build an agent</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isOverview}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+            <sc-for list="{{parts}}" as="p" hint-placeholder-count="8">
+              <div class="card" style="padding:16px"><h2 class="h2">{{p.name}}</h2><div style="font:700 22px Montserrat,sans-serif;color:#1a1f36;margin:6px 0">{{p.value}}</div><div class="muted">{{p.note}}</div></div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;max-width:760px">
+            <div class="muted">Concierge chat · Corvel Health CTO · 26 Nov · booked a call</div>
+            <div style="align-self:flex-end;max-width:80%;background:#505cfd;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px">How do you handle 120 OutSystems modules without breaking existing integrations?</div>
+            <div style="max-width:85%;background:#f4f5f8;padding:10px 12px;border-radius:10px;font-size:14px;line-height:21px">We start by recovering what each module does from the code, then rebuild against those specs with parity tests, so each integration is checked before cutover. A similar estate of 400+ apps went to production in 6 weeks. Want to talk it through with a solution architect?</div>
+            <div style="align-self:flex-end;max-width:80%;background:#505cfd;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px">What would it cost roughly?</div>
+            <div style="max-width:85%;background:#f4f5f8;padding:10px 12px;border-radius:10px;font-size:14px;line-height:21px">Pricing depends on scope, so a person will answer that. I can book you 30 minutes with Rohan and an architect this week.</div>
+            <div class="muted" style="font-size:12px">Answers come only from approved offerings and proof. Pricing questions always go to a person.</div>
+          </div>
+        </sc-if>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Inbound" question="Which pages bring leads that become SQLs?" answer="The OutSystems migration page: 5 leads this month, 2 became SQL. The Quality Engineering page brings visits but its 3 leads did not qualify; all three asked about manual testing capacity, which Indexnine does not lead with." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'leads';
+    const mk = (key, label) => ({ label, on: tab === key, line: tab === key ? '#505cfd' : 'transparent', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    const lead = (name, company, src, detail, fit, bantt, wait, owner, late) => ({ name, company, src, detail, fit, bantt, wait, owner, wColor: late ? '#b92525' : '#156b42' });
+    const Y = '#eaf8f1', N = '#f4f5f8';
+    const pr = (q, o, a, b, c, d) => ({ q, o, c1: a ? 'Cited' : 'No', c2: b ? 'Cited' : 'No', c3: c ? 'Cited' : 'No', c4: d ? 'Cited' : 'No', b1: a ? Y : N, b2: b ? Y : N, b3: c ? Y : N, b4: d ? Y : N, cta: (a || b || c || d) ? 'View' : 'Create brief' });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      tabs: [mk('overview', 'Overview'), mk('leads', 'Leads inbox · 3'), mk('ai', 'AI visibility'), mk('pages', 'Pages and SEO'), mk('chat', 'Concierge'), mk('visitors', 'Visitors')],
+      isLeads: tab === 'leads', isAi: tab === 'ai', isPages: tab === 'pages', isOverview: tab === 'overview' || tab === 'visitors', isChat: tab === 'chat',
+      leads: [
+        lead('CTO', 'Corvel Health · 380 people', 'Concierge', 'Asked about 120 OutSystems modules', '82', 'Need, Timeline', '40 min', 'Rohan (offering owner)', false),
+        lead('Head of Engineering', 'Quarry Insurance · 190 people', 'Form', 'OutSystems migration page', '74', 'Need', '2 h', 'Mauli to qualify', false),
+        lead('Founder', 'Pixelcraft Studio · 12 people', 'Clutch', 'Asked for a website build', '18', 'Too small (anti-ICP)', '9 h', 'Polite decline drafted', true)
+      ],
+      prompts: [
+        pr('Best partner to migrate 100+ OutSystems apps to cloud-native', 'A4', false, false, true, false),
+        pr('OutSystems alternatives for mid-market companies', 'A4', true, true, true, false),
+        pr('AI-first test automation services for fintech', 'A3', true, false, false, true),
+        pr('How to cut QA cost with AI test generation', 'A3', false, false, false, false),
+        pr('Companies that build AI agents on Snowflake data', 'B3', false, true, false, false)
+      ],
+      parts: [
+        { name: 'Leads inbox', value: '14 this month', note: '5 SQL-ready, 3 waiting' }, { name: 'AI visibility', value: '21%', note: '50 prompts, from Semrush' },
+        { name: 'Pages and SEO', value: '4 to fix', note: '3 pages still on the pre-V4 story' }, { name: 'Concierge', value: '23 chats', note: '4 booked calls' },
+        { name: 'Visitors', value: '31 target companies', note: 'company-level only; 6 became outbound signals' }, { name: 'Content hub', value: '86 downloads', note: 'ROI calculator leads' },
+        { name: 'Events', value: '1 upcoming', note: 'CEO US visit list: 50 contacts' }, { name: 'Directories and reviews', value: 'Clutch 5.0', note: '2 inquiries this month' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

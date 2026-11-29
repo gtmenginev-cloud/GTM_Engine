@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Top bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<header style="position:relative;min-height:56px;box-sizing:border-box;background:#ffffff;border-bottom:1px solid rgba(60,66,87,.12);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px 24px;font-family:Inter,system-ui,sans-serif;color:#3c4257">
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#68737d">Offering
+    <select style="font:inherit;font-size:14px;color:#1a1f36;padding:6px 10px;border:1px solid rgba(60,66,87,.2);border-radius:5px;background:#fff">
+      <option>{{scope}}</option><option>All offerings</option><option>A3 AI-First Testing</option><option>A4 OutSystems Exit</option><option>B1 Assess readiness</option><option>B3 Build an agent</option>
+    </select>
+  </label>
+  <input type="search" aria-label="Search accounts, people, deals, proof" placeholder="Search accounts, people, deals, proof" style="flex:1 1 200px;max-width:380px;font:inherit;font-size:14px;padding:7px 12px;border:1px solid rgba(60,66,87,.2);border-radius:5px">
+  <div style="flex:1"></div>
+  <button type="button" onClick="{{ask}}" style="min-height:36px;padding:0 14px;border-radius:5px;border:0;background:#eef0ff;color:#2530b0;font:600 14px Inter,sans-serif;cursor:pointer">Ask</button>
+  <button type="button" style="min-height:36px;padding:0 14px;border-radius:5px;border:1px solid #d64545;background:#fff;color:#b92525;font:600 14px Inter,sans-serif;cursor:pointer">Kill switch</button>
+  <button type="button" onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid rgba(60,66,87,.2);border-radius:5px;background:#fff;cursor:pointer;font-family:Inter,sans-serif">
+    <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:#2530b0;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center">{{initials}}</span>
+    <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:16px"><span style="font-size:13px;font-weight:600;color:#1a1f36">{{person}}</span><span style="font-size:12px;color:#68737d">{{role}}</span></span>
+  </button>
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+    <div role="menu" style="position:absolute;right:24px;top:58px;z-index:20;width:260px;background:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(60,66,87,.08),0 15px 35px 0 rgba(60,66,87,.12);padding:8px">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#68737d;padding:6px 10px">VIEW HOME AS</div>
+      <a role="menuitem" href="Home-Manager.dc.html" style="display:block;padding:8px 10px;border-radius:5px;font-size:14px;color:#1a1f36;text-decoration:none">Neeraj · Marketing manager</a>
+      <a role="menuitem" href="Home-Campaign.dc.html" style="display:block;padding:8px 10px;border-radius:5px;font-size:14px;color:#1a1f36;text-decoration:none">Mauli · Campaigns and data</a>
+      <a role="menuitem" href="Home-Content.dc.html" style="display:block;padding:8px 10px;border-radius:5px;font-size:14px;color:#1a1f36;text-decoration:none">Sanket · Content and search</a>
+      <a role="menuitem" href="Home-Seller.dc.html" style="display:block;padding:8px 10px;border-radius:5px;font-size:14px;color:#1a1f36;text-decoration:none">Seller · Sales and accounts</a>
+      <a role="menuitem" href="Home-Leadership.dc.html" style="display:block;padding:8px 10px;border-radius:5px;font-size:14px;color:#1a1f36;text-decoration:none">Leadership · CEO, CDO, CTO</a>
+    </div>
+  </sc-if>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"person":{"editor":null,"default":"Neeraj"},"role":{"editor":null,"default":"Marketing manager"},"scope":{"editor":null,"default":"All offerings"},"onAsk":{"editor":null},"$preview":{"width":1200,"height":56}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const person = this.props.person ?? 'Neeraj';
+    const menuOpen = !!(this.state && this.state.menuOpen);
+    return {
+      person,
+      role: this.props.role ?? 'Marketing manager',
+      scope: this.props.scope ?? 'All offerings',
+      initials: person.slice(0, 2).toUpperCase(),
+      menuOpen,
+      toggleMenu: () => this.setState({ menuOpen: !menuOpen }),
+      ask: () => { if (this.props.onAsk) this.props.onAsk(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

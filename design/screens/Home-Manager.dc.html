@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: marketing manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.h2{font:600 17px Montserrat,Inter,sans-serif;color:#1a1f36;margin:0}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{font-size:12px;font-weight:600;color:#68737d;text-align:left;padding:8px 10px;background:#f4f5f8}
+.td{font-size:13px;padding:10px;border-top:1px solid rgba(60,66,87,.08)}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="home" home="Home-Manager.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Neeraj" role="Marketing manager" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1240px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Good morning, Neeraj</h1>
+            <p class="muted" style="margin:4px 0 0">Q4 2026 (Oct to Dec) · 33 days left · all offerings</p>
+          </div>
+          <span class="tag" style="background:#fff6e5;color:#945b00">Sample data</span>
+        </div>
+
+        <section aria-label="Targets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:13px;font-weight:600;color:#4f566b">{{k.label}}</span>
+              <span style="font:700 30px Montserrat,sans-serif;color:#1a1f36">{{k.value}} <span style="font-size:14px;font-weight:600;color:#68737d">{{k.of}}</span></span>
+              <div style="height:6px;background:#eaecef;border-radius:3px"><div style="width:{{k.w}};height:6px;background:{{k.color}};border-radius:3px"></div></div>
+              <span style="font-size:12px;color:{{k.noteColor}};font-weight:600">{{k.note}}</span>
+            </div>
+          </sc-for>
+        </section>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="pbs" style="padding:16px">
+            <h2 id="pbs" class="h2">Pipeline by offering and source</h2>
+            <p class="muted" style="margin:4px 0 14px">Pipeline created this quarter, $ thousands</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+                <div style="display:grid;grid-template-columns:140px 1fr 48px;gap:10px;align-items:center;font-size:13px">
+                  <span style="color:#1a1f36">{{b.name}}</span>
+                  <div style="display:flex;height:20px;border-radius:4px;overflow:hidden;background:#f4f5f8">
+                    <div title="Outbound" style="width:{{b.o}};background:#505cfd"></div>
+                    <div title="Inbound" style="width:{{b.i}};background:#9c43fe"></div>
+                    <div title="Referral" style="width:{{b.r}};background:#10b981"></div>
+                    <div title="Partner" style="width:{{b.p}};background:#f59e0b"></div>
+                  </div>
+                  <span style="text-align:right;font-weight:600;color:#1a1f36">{{b.total}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px">
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#505cfd"></span> Outbound</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#9c43fe"></span> Inbound</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10b981"></span> Referral</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f59e0b"></span> Partner</span>
+            </div>
+          </section>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <section class="card" aria-labelledby="leaks" style="padding:16px">
+              <h2 id="leaks" class="h2">Leaks and alerts</h2>
+              <ul style="list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:19px">
+                <li style="padding-left:12px;border-left:3px solid #d98b16"><strong style="color:#1a1f36">A4 wave 3: interested replies 6% to 3%.</strong> Step 2 repeats the wave 1 angle. <a href="#" onClick="{{toggleAsk}}">Ask why</a></li>
+                <li style="padding-left:12px;border-left:3px solid #d98b16"><strong style="color:#1a1f36">Proof PV-A4-01 is stale.</strong> 41 drafts blocked until refreshed. <a href="Brain.dc.html">Open</a></li>
+                <li style="padding-left:12px;border-left:3px solid #3478d4"><strong style="color:#1a1f36">Inbound speed-to-lead 9h on Friday.</strong> 2 leads waited overnight. <a href="Inbound.dc.html">Leads inbox</a></li>
+              </ul>
+            </section>
+            <section class="card" aria-labelledby="wom" style="padding:16px">
+              <h2 id="wom" class="h2">Waiting on you · 4</h2>
+              <ul style="list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px">
+                <li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>Launch A3 credit-union wave (Mauli)</span><a class="btn" href="Outbound-Campaign.dc.html" style="background:#505cfd;color:#fff;min-height:32px">Review</a></li>
+                <li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>Partner A registered Northgate Logistics</span><a class="btn" href="Referrals.dc.html" style="background:#eaecef;color:#1a1f36;min-height:32px">Review</a></li>
+                <li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>Low-code exit blueprint, final sign-off</span><a class="btn" href="Content-Studio.dc.html" style="background:#eaecef;color:#1a1f36;min-height:32px">Review</a></li>
+                <li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>Raise A4 Apollo credit budget to 3,000</span><a class="btn" href="Admin-Integrations.dc.html" style="background:#eaecef;color:#1a1f36;min-height:32px">Review</a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <section class="card" aria-labelledby="camp" style="padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px"><h2 id="camp" class="h2">Campaign scoreboard</h2><a href="Outbound-Campaigns.dc.html" style="font-size:13px;font-weight:600">All campaigns</a></div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:720px">
+              <thead><tr><th class="th">Campaign</th><th class="th">Owner</th><th class="th">Accounts</th><th class="th">Interested replies</th><th class="th">Meetings</th><th class="th">SQLs</th><th class="th">Status</th></tr></thead>
+              <tbody>
+                <sc-for list="{{campaigns}}" as="c" hint-placeholder-count="5">
+                  <tr><td class="td"><a href="Outbound-Campaign.dc.html" style="font-weight:600">{{c.name}}</a><div class="muted" style="font-size:12px">{{c.offering}}</div></td><td class="td">{{c.owner}}</td><td class="td">{{c.accounts}}</td><td class="td">{{c.replies}}</td><td class="td">{{c.meetings}}</td><td class="td" style="font-weight:600;color:#1a1f36">{{c.sqls}}</td><td class="td"><span class="tag" style="background:{{c.sbg}};color:{{c.sfg}}">{{c.status}}</span></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="eng" style="padding:16px">
+            <h2 id="eng" class="h2">Engine health</h2>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">
+              <sc-for list="{{engines}}" as="e" hint-placeholder-count="5">
+                <a href="{{e.href}}" style="display:block;padding:12px;border-radius:6px;background:#f4f5f8;color:#3c4257">
+                  <div style="font-size:12px;font-weight:600;color:#4f566b">{{e.name}}</div>
+                  <div style="font:700 18px Montserrat,sans-serif;color:#1a1f36;margin:4px 0">{{e.value}}</div>
+                  <div style="font-size:12px">{{e.note}}</div>
+                </a>
+              </sc-for>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="cov" style="padding:16px">
+            <h2 id="cov" class="h2">Coverage map</h2>
+            <p class="muted" style="margin:4px 0 10px">What is live per offering. Empty cells offer a starter play.</p>
+            <div style="display:grid;grid-template-columns:minmax(140px,1.6fr) repeat(4,minmax(56px,1fr));gap:4px;font-size:12px">
+              <span></span><span style="font-weight:600;text-align:center">Content</span><span style="font-weight:600;text-align:center">Inbound</span><span style="font-weight:600;text-align:center">Outbound</span><span style="font-weight:600;text-align:center">Referrals</span>
+              <sc-for list="{{coverage}}" as="r" hint-placeholder-count="8">
+                <span style="font-size:13px;padding:5px 0;color:#1a1f36">{{r.name}}</span>
+                <span style="font-weight:600;text-align:center;padding:5px 2px;border-radius:4px;background:{{r.b1}};color:{{r.f1}}">{{r.c1}}</span>
+                <span style="font-weight:600;text-align:center;padding:5px 2px;border-radius:4px;background:{{r.b2}};color:{{r.f2}}">{{r.c2}}</span>
+                <span style="font-weight:600;text-align:center;padding:5px 2px;border-radius:4px;background:{{r.b3}};color:{{r.f3}}">{{r.c3}}</span>
+                <span style="font-weight:600;text-align:center;padding:5px 2px;border-radius:4px;background:{{r.b4}};color:{{r.f4}}">{{r.c4}}</span>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Home" on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const askOpen = !!(this.state && this.state.askOpen);
+    const k = (label, value, of, w, note, warn) => ({ label, value, of, w, note, color: warn ? '#d98b16' : '#505cfd', noteColor: warn ? '#945b00' : '#156b42' });
+    const pct = (v, t) => Math.round(v / t * 100) + '%';
+    const bar = (name, o, i, r, p) => { const t = 200; return { name, o: pct(o, t), i: pct(i, t), r: pct(r, t), p: pct(p, t), total: String(o + i + r + p) }; };
+    const S = { Live: ['#eaf8f1', '#156b42'], Draft: ['#eef0ff', '#2530b0'], None: ['#f4f5f8', '#68737d'] };
+    const row = (name, a, b, c, d) => { const o = { name }; [a, b, c, d].forEach((v, i) => { o['c' + (i + 1)] = v; o['b' + (i + 1)] = S[v][0]; o['f' + (i + 1)] = S[v][1]; }); return o; };
+    const st = { Live: ['#eaf8f1', '#156b42'], Review: ['#fff6e5', '#945b00'], Paused: ['#f4f5f8', '#4f566b'] };
+    const camp = (name, offering, owner, accounts, replies, meetings, sqls, status) => ({ name, offering, owner, accounts, replies, meetings, sqls, status, sbg: st[status][0], sfg: st[status][1] });
+    return {
+      askOpen,
+      toggleAsk: () => this.setState({ askOpen: !askOpen }),
+      kpis: [
+        k('SQLs', '2', '/ 5', '40%', 'Projected 4 at current pace', true),
+        k('Opportunities', '1', '/ 2', '50%', 'On track'),
+        k('Pipeline created', '$310k', '', '62%', 'Up $95k vs Q3'),
+        k('Interested replies', '11', 'this quarter', '55%', 'Down 2 vs last month', true)
+      ],
+      bars: [bar('A4 OutSystems Exit', 90, 40, 30, 20), bar('A3 AI-First Testing', 50, 20, 0, 15), bar('B3 Build an agent', 0, 25, 10, 0), bar('Other', 0, 10, 0, 0)],
+      campaigns: [
+        camp('OutSystems Exit · wave 3', 'A4', 'Mauli', '64', '4', '2', '1', 'Live'),
+        camp('AI-First Testing · verticals', 'A3', 'Mauli', '150', '5', '2', '1', 'Live'),
+        camp('Credit-union testing sprint', 'A3', 'Mauli', '40', 'not started', 'not started', 'not started', 'Review'),
+        camp('OutSystems via Partner A', 'A4, partner', 'Partner A', '22', '2', '1', '0', 'Live'),
+        camp('Robot Framework displacement', 'A3', 'Mauli', '35', '0', '0', '0', 'Paused')
+      ],
+      engines: [
+        { name: 'Content', value: '7 / 12', note: 'posts this month', href: 'Content-Studio.dc.html' },
+        { name: 'Inbound', value: '14 leads', note: 'AI visibility 21%', href: 'Inbound.dc.html' },
+        { name: 'Outbound', value: '4 replies', note: 'interested this month', href: 'Outbound-Campaigns.dc.html' },
+        { name: 'Referrals', value: '5 asks', note: '2 intros made', href: 'Referrals.dc.html' },
+        { name: 'CRM data', value: '91%', note: 'accounts verified; 12 duplicates', href: 'CRM-Accounts.dc.html' }
+      ],
+      coverage: [
+        row('A1 Transform', 'None', 'Draft', 'None', 'None'), row('A2 Build new', 'Draft', 'Live', 'None', 'None'),
+        row('A3 AI-First Testing', 'Live', 'Live', 'Live', 'Draft'), row('A4 OutSystems Exit', 'Live', 'Live', 'Live', 'Live'),
+        row('A5 SNAP harness', 'None', 'None', 'None', 'None'), row('B1 Assess readiness', 'None', 'Draft', 'None', 'None'),
+        row('B2 Move one KPI', 'None', 'None', 'None', 'None'), row('B3 Build an agent', 'Draft', 'Live', 'None', 'Draft')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

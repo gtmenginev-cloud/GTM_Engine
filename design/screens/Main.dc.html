@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GTM Engine: start here</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{display:block;background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px;padding:16px;color:#3c4257}
+.card:hover{border-color:#505cfd}
+.h2{font:600 18px Montserrat,sans-serif;color:#1a1f36;margin:0 0 12px}
+</style>
+</helmet>
+<main style="max-width:1200px;margin:0 auto;padding:48px 24px;display:flex;flex-direction:column;gap:32px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:14px">
+    <span aria-hidden="true" style="width:44px;height:44px;border-radius:8px;background:#505cfd;color:#fff;font:700 18px Montserrat,sans-serif;display:flex;align-items:center;justify-content:center">i9</span>
+    <div>
+      <h1 style="font:700 32px/40px Montserrat,sans-serif;color:#1a1f36;margin:0">GTM Engine</h1>
+      <p style="margin:2px 0 0;font-size:15px;color:#68737d">Four engines, one self-updating CRM, one Brain, and Ask on every screen. Clickable prototype with synthetic sample data.</p>
+    </div>
+  </div>
+
+  <section aria-labelledby="h">
+    <h2 id="h" class="h2">Start from a role</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+      <a class="card" href="Home-Manager.dc.html"><strong style="color:#1a1f36">Neeraj</strong><br><span style="font-size:13px">Marketing manager: targets, leaks, decisions</span></a>
+      <a class="card" href="Home-Campaign.dc.html"><strong style="color:#1a1f36">Mauli</strong><br><span style="font-size:13px">Campaigns and data: task queue, signals, CRM health</span></a>
+      <a class="card" href="Home-Content.dc.html"><strong style="color:#1a1f36">Sanket</strong><br><span style="font-size:13px">Content and search: pipeline, AI visibility, pages</span></a>
+      <a class="card" href="Home-Seller.dc.html"><strong style="color:#1a1f36">Seller</strong><br><span style="font-size:13px">Meetings with pre-reads, deals at risk, clients</span></a>
+      <a class="card" href="Home-Leadership.dc.html"><strong style="color:#1a1f36">Leadership</strong><br><span style="font-size:13px">Pipeline by source, approvals, top deals</span></a>
+    </div>
+  </section>
+
+  <section aria-labelledby="e">
+    <h2 id="e" class="h2">Screens</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+      <a class="card" href="Inbox.dc.html"><strong style="color:#1a1f36">Inbox</strong><br><span style="font-size:13px">Approve drafts with evidence and guard checks</span></a>
+      <a class="card" href="Outbound-Campaigns.dc.html"><strong style="color:#1a1f36">Outbound · Campaigns</strong><br><span style="font-size:13px">All campaigns, results, new-campaign flow</span></a>
+      <a class="card" href="Outbound-Campaign.dc.html"><strong style="color:#1a1f36">Outbound · Campaign detail</strong><br><span style="font-size:13px">Research table, 7 gates, sequence, results</span></a>
+      <a class="card" href="Outbound-Prospect.dc.html"><strong style="color:#1a1f36">Outbound · Prospect search</strong><br><span style="font-size:13px">Apollo search with credit cost before enrich</span></a>
+      <a class="card" href="Inbound.dc.html"><strong style="color:#1a1f36">Inbound</strong><br><span style="font-size:13px">Leads inbox, AI visibility (Semrush), pages, Concierge</span></a>
+      <a class="card" href="Content-Studio.dc.html"><strong style="color:#1a1f36">Content Studio</strong><br><span style="font-size:13px">Board, draft from a voice note, calendar</span></a>
+      <a class="card" href="Referrals.dc.html"><strong style="color:#1a1f36">Referrals</strong><br><span style="font-size:13px">Asks and intros board, partners, champions</span></a>
+      <a class="card" href="CRM-Accounts.dc.html"><strong style="color:#1a1f36">CRM · Accounts</strong><br><span style="font-size:13px">Lifecycle tags, owners, locks, data health</span></a>
+      <a class="card" href="CRM-Account.dc.html"><strong style="color:#1a1f36">CRM · Account record</strong><br><span style="font-size:13px">Brief, timeline, committee, BANTT, Ask open</span></a>
+      <a class="card" href="CRM-Pipeline.dc.html"><strong style="color:#1a1f36">CRM · Deals</strong><br><span style="font-size:13px">Pipeline by stage with health flags</span></a>
+      <a class="card" href="Brain.dc.html"><strong style="color:#1a1f36">Brain · Proof vault</strong><br><span style="font-size:13px">Proof with sources, stale and conflicted items</span></a>
+      <a class="card" href="Admin-Integrations.dc.html"><strong style="color:#1a1f36">Admin</strong><br><span style="font-size:13px">Apollo, Semrush, Google, Microsoft 365, autonomy levels</span></a>
+    </div>
+  </section>
+  <p style="font-size:13px;color:#68737d;margin:0">All companies, people and numbers are synthetic, for design review only.</p>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

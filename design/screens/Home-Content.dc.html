@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: content and search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.h2{font:600 17px Montserrat,Inter,sans-serif;color:#1a1f36;margin:0}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="home" home="Home-Content.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Sanket" role="Content and search" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1240px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Content and search, Sanket</h1>
+            <p class="muted" style="margin:4px 0 0">7 of 12 posts shipped this month · AI visibility 21% across 50 tracked prompts</p>
+          </div>
+          <a class="btn" href="Content-Studio.dc.html" style="background:#505cfd;color:#fff">New brief</a>
+        </div>
+
+        <section class="card" aria-labelledby="pipe" style="padding:16px">
+          <h2 id="pipe" class="h2">My content pipeline</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px">
+            <sc-for list="{{stages}}" as="s" hint-placeholder-count="6">
+              <a href="Content-Studio.dc.html" style="padding:12px;border-radius:6px;background:{{s.bg}};color:#3c4257">
+                <div style="font-size:12px;font-weight:600;color:#4f566b">{{s.name}}</div>
+                <div style="font:700 22px Montserrat,sans-serif;color:#1a1f36">{{s.n}}</div>
+                <div style="font-size:12px">{{s.note}}</div>
+              </a>
+            </sc-for>
+          </div>
+        </section>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="ai" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="ai" class="h2">AI visibility</h2><span class="muted" style="font-size:12px">from Semrush · updated today</span></div>
+            <p class="muted" style="margin:4px 0 12px">Share of tracked prompts where Indexnine is cited, by engine</p>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+              <sc-for list="{{engines}}" as="e" hint-placeholder-count="4">
+                <div style="display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center">
+                  <span>{{e.name}}</span>
+                  <div style="height:16px;background:#f4f5f8;border-radius:4px"><div style="width:{{e.w}};height:16px;background:#505cfd;border-radius:4px"></div></div>
+                  <span style="text-align:right;font-weight:600;color:#1a1f36">{{e.w}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="margin-top:14px;padding:12px;border-radius:6px;background:#fff6e5;font-size:13px;line-height:19px"><strong style="color:#945b00">Gap:</strong> "best partner to migrate 100+ OutSystems apps to cloud-native" cites 2 competitors, not us. <a href="Content-Studio.dc.html" style="font-weight:600">Create brief</a></div>
+          </section>
+
+          <section class="card" aria-labelledby="seo" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="seo" class="h2">SEO and pages to fix</h2><span class="muted" style="font-size:12px">from Semrush and GA4</span></div>
+            <div style="margin-top:8px">
+              <sc-for list="{{pages}}" as="p" hint-placeholder-count="5">
+                <div class="row"><div><div style="font-weight:600;color:#1a1f36">{{p.page}}</div><div class="muted" style="font-size:12px">{{p.issue}}</div></div><span class="tag" style="background:{{p.bg}};color:{{p.fg}}">{{p.tag}}</span></div>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="vn" style="padding:16px">
+            <h2 id="vn" class="h2">Waiting on experts</h2>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Govind · Why testing is now the bottleneck</div><div class="muted" style="font-size:12px">Voice note requested 5 days ago</div></div><button class="btn" type="button" style="background:#eaecef;color:#1a1f36">Nudge</button></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Principal Architect · Data-parity bugs in low-code exits</div><div class="muted" style="font-size:12px">Draft ready, waiting on approval</div></div><a class="btn" href="Content-Studio.dc.html" style="background:#eaecef;color:#1a1f36">Open</a></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Aftab · CEO post on AI slop</div><div class="muted" style="font-size:12px">Approval page sent yesterday</div></div><button class="btn" type="button" style="background:#eaecef;color:#1a1f36">Nudge</button></div>
+          </section>
+          <section class="card" aria-labelledby="dr" style="padding:16px">
+            <h2 id="dr" class="h2">Design requests</h2>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Low-code exit blueprint, 4-page PDF</div><div class="muted" style="font-size:12px">Designer · due Wed</div></div><span class="tag">In progress</span></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Comparison page hero and table</div><div class="muted" style="font-size:12px">Designer · due Fri</div></div><span class="tag" style="background:#f4f5f8;color:#4f566b">Not started</span></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Carousel: 3 QA metrics from PropTech client</div><div class="muted" style="font-size:12px">Designer · done</div></div><span class="tag" style="background:#eaf8f1;color:#156b42">Done</span></div>
+          </section>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Content and search" question="Which proof items have we never used in content?" answer="Six active proof items have no content yet. The strongest: a data-protection SaaS client (security compliance restored in 3 weeks, anonymized) and the workplace-certifier Snowflake result (2,341 tables to 410 governed entities, named with approval)." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const askOpen = !!(this.state && this.state.askOpen);
+    const st = (name, n, note, warn) => ({ name, n, note, bg: warn ? '#fff6e5' : '#f4f5f8' });
+    const P = { Fix: ['#fdecec', '#b92525'], Refresh: ['#fff6e5', '#945b00'], New: ['#eef0ff', '#2530b0'] };
+    const pg = (page, issue, tag) => ({ page, issue, tag, bg: P[tag][0], fg: P[tag][1] });
+    return {
+      askOpen,
+      toggleAsk: () => this.setState({ askOpen: !askOpen }),
+      stages: [st('Briefs', '6', '2 from AI-search gaps'), st('Waiting on SME', '3', '1 overdue', true), st('Drafting', '2', 'by AI writer'), st('Guard check', '1', 'em dash removed'), st('Author approval', '4', '2 over 2 days', true), st('Scheduled', '5', 'next: Tue 10:00')],
+      engines: [{ name: 'ChatGPT', w: '24%' }, { name: 'Google AI Mode', w: '18%' }, { name: 'Perplexity', w: '26%' }, { name: 'Gemini', w: '16%' }],
+      pages: [
+        pg('Homepage', 'Still says "Your Partner for AI Adoption" (pre-V4 story)', 'Fix'),
+        pg('Quality Engineering service page', 'Lost 6 positions for "AI test automation services"', 'Refresh'),
+        pg('OutSystems migration page', 'Top converter; add schema and an FAQ for AI answers', 'Refresh'),
+        pg('Six AI-powered studios section', 'Studios no longer exist as delivery units', 'Fix'),
+        pg('Forward-Deployed Engineering (Family B)', 'No page exists', 'New')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: integrations and guardrails</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="integrations" home="Home-Manager.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Neeraj" role="Marketing manager" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;max-width:1240px">
+        <div>
+          <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Integrations and guardrails</h1>
+          <p class="muted" style="margin:4px 0 0">What the platform is connected to, what it may do on its own, and the limits it works within.</p>
+        </div>
+
+        <section aria-labelledby="int" style="display:flex;flex-direction:column;gap:12px">
+          <h2 id="int" style="font:600 17px Montserrat,sans-serif;margin:0;color:#1a1f36">Integrations</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+            <sc-for list="{{ints}}" as="i" hint-placeholder-count="8">
+              <article class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font:600 15px Montserrat,sans-serif;color:#1a1f36">{{i.name}}</strong><span class="tag" style="background:{{i.sbg}};color:{{i.sfg}}">{{i.status}}</span></div>
+                <div class="muted" style="font-size:12px">{{i.role}}</div>
+                <div style="font-size:13px;line-height:20px;white-space:pre-line">{{i.detail}}</div>
+              </article>
+            </sc-for>
+          </div>
+        </section>
+
+        <section aria-labelledby="aut" class="card" style="padding:16px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h2 id="aut" style="font:600 17px Montserrat,sans-serif;margin:0;color:#1a1f36">Autonomy by action</h2><span class="muted" style="font-size:12px">L0 suggest · L1 draft and approve · L2 act and notify · L3 fully automatic</span></div>
+          <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px;margin-top:10px">
+            <thead><tr><th class="th">Action</th><th class="th">Level</th><th class="th">Approver</th><th class="th">Daily limit</th></tr></thead>
+            <tbody>
+              <sc-for list="{{auto}}" as="a" hint-placeholder-count="8">
+                <tr><td class="td" style="color:#1a1f36">{{a.action}}</td><td class="td"><span class="tag" style="background:{{a.bg}};color:{{a.fg}}">{{a.level}}</span></td><td class="td">{{a.who}}</td><td class="td">{{a.cap}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table></div>
+        </section>
+
+        <section class="card" style="padding:16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+          <div><h2 style="font:600 17px Montserrat,sans-serif;margin:0;color:#1a1f36">Golden evals</h2><p class="muted" style="margin:4px 0 0">Last run 28 Nov: 15 of 15 cases pass · grounding 100% · anti-slop 100% · ICP accuracy 93%</p></div>
+          <button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Run evals</button>
+        </section>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Integrations" question="Will we run out of Apollo credits this quarter?" answer="At the current pace (about 1,180 credits a month) you will have roughly 31,000 left at the end of December. The A3 verticals campaign is the heaviest user because it enriches before research; switching it to research-first would save about 600 credits a month." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const S = { Connected: ['#eaf8f1', '#156b42'], Partial: ['#fff6e5', '#945b00'], 'Manual only': ['#f4f5f8', '#4f566b'], 'Not connected': ['#fdecec', '#b92525'] };
+    const i = (name, status, role, detail) => ({ name, status, role, detail, sbg: S[status][0], sfg: S[status][1] });
+    const L = { L0: ['#f4f5f8', '#4f566b'], L1: ['#eef0ff', '#2530b0'], L2: ['#fff6e5', '#945b00'], L3: ['#eaf8f1', '#156b42'] };
+    const a = (action, level, who, cap) => ({ action, level, who, cap, bg: L[level][0], fg: L[level][1] });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      ints: [
+        i('Apollo', 'Connected', 'People data: search and enrichment only', '34,820 of 48,000 credits left (Professional)\nEmail-only enrichment by default\nBudgets: A4 1,000 · A3 2,000 · other 500'),
+        i('Semrush', 'Connected', 'SEO and AI visibility', 'AI Visibility toolkit: 50 prompts tracked\nSynced daily into Inbound'),
+        i('Google Workspace · indexnine.com', 'Partial', 'Gmail and Calendar for the team; sending for key campaigns', 'Connected: Mauli, Sanket, Rohan, Priya\nNot connected by choice: CEO, CDO, CTO'),
+        i('Microsoft 365 · indexnine.tech, indexninetech.com', 'Connected', 'Campaign sender mailboxes', '6 mailboxes, 30 sends a day each\nReplies read back and classified'),
+        i('Slack', 'Not connected', 'Referral cards, approvals, alerts', 'Needs a Slack app installed by an admin (decision D5)'),
+        i('Google Analytics 4', 'Connected', 'Website traffic and conversions', 'Property: Indexnine Website Analytics'),
+        i('LinkedIn', 'Manual only', 'Posts, connects, comments', 'No automation: the platform prepares text and opens LinkedIn; the person taps Done'),
+        i('Gemini', 'Connected', 'Drafting, research and Ask', 'Cost cap: $10 a month; free tier for synthetic and public data')
+      ],
+      auto: [
+        a('Send outbound email', 'L1', 'Named sender or recorded delegate', '30 per mailbox'),
+        a('Publish an employee or CEO post', 'L1', 'The author', '-'),
+        a('Send a referral ask', 'L1', 'Campaign owner', '10'),
+        a('Enrich contacts in Apollo', 'L2', 'Notify campaign owner', 'Campaign budget'),
+        a('Update CRM tags and fields', 'L2', 'Notify record owner', '-'),
+        a('Research accounts, scan signals', 'L3', '-', '500 accounts'),
+        a('Build pre-reads and briefs', 'L3', '-', '-'),
+        a('Pricing or commercial terms', 'L0', 'Never drafted for sending', '-')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

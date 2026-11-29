@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outbound campaigns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d;white-space:nowrap}
+.td{padding:12px 10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+.sub{display:flex;gap:4px;flex-wrap:wrap}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="outbound" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Outbound</h1>
+            <nav aria-label="Outbound sections" class="sub" style="margin-top:8px">
+              <a class="btn" href="Outbound-Campaigns.dc.html" style="min-height:32px;background:#eef0ff;color:#2530b0">Campaigns</a>
+              <a class="btn" href="Outbound-Prospect.dc.html" style="min-height:32px;background:#f4f5f8;color:#4f566b">Prospect search</a>
+              <a class="btn" href="Home-Campaign.dc.html" style="min-height:32px;background:#f4f5f8;color:#4f566b">Tasks</a>
+              <a class="btn" href="#" style="min-height:32px;background:#f4f5f8;color:#4f566b">Sequences</a>
+              <a class="btn" href="#" style="min-height:32px;background:#f4f5f8;color:#4f566b">Deliverability</a>
+            </nav>
+          </div>
+          <button type="button" class="btn" onClick="{{openNew}}" style="background:#505cfd;color:#fff">New campaign</button>
+        </div>
+
+        <div class="card" style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;min-width:980px">
+            <thead><tr><th class="th">Campaign</th><th class="th">Research</th><th class="th">Gates passed</th><th class="th">Sending</th><th class="th">Interested</th><th class="th">Meetings</th><th class="th">SQLs</th><th class="th">Credits used</th><th class="th">Status</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+                <tr>
+                  <td class="td"><a href="Outbound-Campaign.dc.html" style="font-weight:600">{{r.name}}</a><div class="muted" style="font-size:12px">{{r.offering}} · {{r.owner}} · {{r.channels}}</div></td>
+                  <td class="td">{{r.research}}<div style="height:4px;width:80px;background:#eaecef;border-radius:2px;margin-top:6px"><div style="height:4px;width:{{r.rw}};background:#505cfd;border-radius:2px"></div></div></td>
+                  <td class="td">{{r.gates}}</td><td class="td">{{r.sending}}</td><td class="td">{{r.replies}}</td><td class="td">{{r.meetings}}</td><td class="td" style="font-weight:600;color:#1a1f36">{{r.sqls}}</td><td class="td">{{r.credits}}</td>
+                  <td class="td"><span class="tag" style="background:{{r.sbg}};color:{{r.sfg}}">{{r.status}}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin:0">Opens and clicks are not shown: email security scanners inflate them. Interested replies, meetings and SQLs are the measures.</p>
+      </main>
+
+      <sc-if value="{{newOpen}}" hint-placeholder-val="{{false}}">
+        <aside aria-label="New campaign" style="width:420px;flex:none;background:#fff;border-left:1px solid rgba(60,66,87,.12);padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font:600 18px Montserrat,sans-serif;margin:0;color:#1a1f36">New campaign</h2><button type="button" onClick="{{openNew}}" aria-label="Close" class="btn" style="background:#f4f5f8;color:#1a1f36;min-width:36px;padding:0">×</button></div>
+          <ol style="margin:0;padding-left:20px;font-size:14px;line-height:22px;color:#1a1f36">
+            <li><strong>Offering and goal</strong><div class="muted">A3 AI-First Testing · 2 SQLs by 31 Dec</div></li>
+            <li><strong>Audience</strong><div class="muted">From a CRM list, Apollo search, or a CSV (Sales Navigator, TheirStack)</div></li>
+            <li><strong>Research recipe</strong><div class="muted">Questions per account, where to look, pass rule. Start from the A3 template.</div></li>
+            <li><strong>Sequence</strong><div class="muted">Email and LinkedIn steps, sender mailbox, approver</div></li>
+            <li><strong>Budget and limits</strong><div class="muted">Apollo credits, daily send cap per inbox</div></li>
+          </ol>
+          <label style="font-size:13px;font-weight:600;color:#1a1f36">Campaign name<input type="text" value="AI-First Testing · credit unions" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:14px;font-weight:400;padding:8px 10px;border:1px solid rgba(60,66,87,.2);border-radius:5px"></label>
+          <label style="font-size:13px;font-weight:600;color:#1a1f36">Apollo credit budget<input type="text" value="800 credits (about 600 contacts, email only)" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:14px;font-weight:400;padding:8px 10px;border:1px solid rgba(60,66,87,.2);border-radius:5px"></label>
+          <a class="btn" href="Outbound-Campaign.dc.html" style="background:#505cfd;color:#fff;margin-top:auto">Continue to research recipe</a>
+        </aside>
+      </sc-if>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Outbound campaigns" question="Which campaign gives the most SQLs per credit spent?" answer="OutSystems Exit wave 3: 1 SQL for 620 credits. AI-First Testing verticals: 1 SQL for 1,450 credits, because research filtered out 60% of enriched contacts after enrichment. Enrich after research, not before." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const S = { Live: ['#eaf8f1', '#156b42'], Draft: ['#eef0ff', '#2530b0'], Review: ['#fff6e5', '#945b00'], Paused: ['#f4f5f8', '#4f566b'], Done: ['#f4f5f8', '#4f566b'] };
+    const r = (name, offering, owner, channels, research, rw, gates, sending, replies, meetings, sqls, credits, status) => ({ name, offering, owner, channels, research, rw, gates, sending, replies, meetings, sqls, credits, status, sbg: S[status][0], sfg: S[status][1] });
+    return {
+      askOpen: !!s.askOpen, newOpen: !!s.newOpen,
+      toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      openNew: () => this.setState({ newOpen: !s.newOpen }),
+      rows: [
+        r('OutSystems Exit · wave 3', 'A4', 'Mauli', 'Email, LinkedIn', '64 of 64', '100%', '38', '31 in sequence', '4', '2', '1', '620', 'Live'),
+        r('AI-First Testing · verticals', 'A3', 'Mauli', 'Email, LinkedIn', '150 of 150', '100%', '61', '58 in sequence', '5', '2', '1', '1,450', 'Live'),
+        r('AI-First Testing · credit unions', 'A3', 'Mauli', 'Email', '31 of 40', '78%', '12', 'not started', '-', '-', '-', '140', 'Review'),
+        r('OutSystems Exit · Europe', 'A4', 'Mauli', 'Email, LinkedIn', '18 of 90', '20%', '4', 'not started', '-', '-', '-', '60', 'Draft'),
+        r('OutSystems via Partner A', 'A4 · partner', 'Partner A', 'Partner-led', 'n/a', '0%', '22', 'partner', '2', '1', '0', '0', 'Live'),
+        r('Robot Framework displacement', 'A3', 'Mauli', 'Email', '35 of 35', '100%', '9', 'stopped', '0', '0', '0', '210', 'Paused')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

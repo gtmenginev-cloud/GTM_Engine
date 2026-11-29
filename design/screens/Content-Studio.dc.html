@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.col{flex:1 1 200px;min-width:200px;background:#f4f5f8;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="content" home="Home-Content.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Sanket" role="Content and search" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Content Studio</h1>
+            <p class="muted" style="margin:4px 0 0">Every draft is written from verified proof, in the author's voice, and approved by the author.</p>
+          </div>
+          <div style="display:flex;gap:8px"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Request voice note</button><button type="button" class="btn" style="background:#505cfd;color:#fff">New brief</button></div>
+        </div>
+        <div role="tablist" aria-label="Content sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:40px;padding:0 14px;border:0;background:none;border-bottom:2px solid {{t.line}};color:{{t.fg}};font:600 14px Inter,sans-serif;cursor:pointer">{{t.label}}</button></sc-for>
+        </div>
+
+        <sc-if value="{{isBoard}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">
+            <sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+              <section class="col" aria-label="{{c.name}}">
+                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#1a1f36"><span>{{c.name}}</span><span style="color:#68737d">{{c.n}}</span></div>
+                <sc-for list="{{c.cards}}" as="k" hint-placeholder-count="2">
+                  <button type="button" onClick="{{k.open}}" class="card" style="text-align:left;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;font-family:Inter,sans-serif">
+                    <span style="font-size:13px;font-weight:600;color:#1a1f36;line-height:18px">{{k.title}}</span>
+                    <span style="display:flex;gap:4px;flex-wrap:wrap"><span class="tag">{{k.offering}}</span><span class="tag" style="background:#f4f5f8;color:#4f566b">{{k.format}}</span></span>
+                    <span style="font-size:12px;color:{{k.noteColor}}">{{k.author}} · {{k.note}}</span>
+                  </button>
+                </sc-for>
+              </section>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isDraft}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+            <div class="card" style="padding:16px">
+              <div class="muted" style="font-size:12px">Source · 2-minute voice note from Principal Architect, transcribed</div>
+              <p style="font-size:14px;line-height:22px;margin:8px 0 0;color:#4f566b">"The rewrite is never the hard part. The hard part is the logic nobody wrote down. We always find screens that quietly fix data on save, and if you miss one, your numbers drift for months before anyone notices..."</p>
+              <div style="margin-top:14px;font-size:13px"><strong style="color:#1a1f36">Proof pulled:</strong> PV-A4-01 (anonymized, active)</div>
+            </div>
+            <div class="card" style="padding:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center"><strong style="font:600 15px Montserrat,sans-serif;color:#1a1f36">LinkedIn post · draft 2</strong><span class="tag">Author voice: Principal Architect</span></div>
+              <p style="font-size:14px;line-height:22px;margin:10px 0 0;color:#1a1f36;white-space:pre-line">Most low-code exits don't fail at the rewrite. They fail at the logic nobody wrote down.
+
+On one estate of 400+ apps, we found screens that quietly corrected data on save. Miss one and your reports drift for months.
+
+So we recover what every screen does first, write it as a spec, and test the rebuild against it before cutover. That estate went live in 6 weeks at 70% lower running cost.
+
+If you're planning an exit next year, start with the inventory, not the code.</p>
+              <ul style="list-style:none;padding:0;margin:14px 0 0;font-size:13px;display:flex;flex-direction:column;gap:4px">
+                <li><span style="color:#156b42;font-weight:700">✓</span> Numbers map to PV-A4-01</li><li><span style="color:#156b42;font-weight:700">✓</span> Client anonymized</li><li><span style="color:#156b42;font-weight:700">✓</span> No banned phrases or em dashes</li>
+              </ul>
+              <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="btn" style="background:#505cfd;color:#fff">Send to author for approval</button><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Make a blog version</button><button type="button" class="btn" onClick="{{back}}" style="background:#fff;color:#4f566b;border:1px solid rgba(60,66,87,.2)">Back to board</button></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isCal}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="overflow-x:auto">
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(160px,1fr));min-width:820px">
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+                <div style="border-right:1px solid rgba(60,66,87,.08);padding:12px;min-height:220px;display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:13px;font-weight:600;color:#1a1f36">{{d.day}}</div>
+                  <sc-for list="{{d.items}}" as="i" hint-placeholder-count="1"><div style="padding:8px;border-radius:6px;background:{{i.bg}};font-size:12px;line-height:17px"><strong style="color:#1a1f36">{{i.time}} · {{i.who}}</strong><br>{{i.what}}</div></sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <p class="muted" style="margin:0">LinkedIn posts are published by the author: the platform prepares the text, opens LinkedIn, and asks for the post link afterwards. Launch-pod colleagues get a Slack ping at publish time.</p>
+        </sc-if>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Content Studio" question="What should we publish for A4 next week?" answer="The low-code exit post is ready for the architect's approval. Pair it with a comparison page on OutSystems alternatives: AI engines cite two competitors for that prompt and not us. Mauli's wave 3 emails can link to it from step 2." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'board';
+    const mk = (key, label) => ({ label, on: tab === key, line: tab === key ? '#505cfd' : 'transparent', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    const open = () => this.setState({ tab: 'draft' });
+    const k = (title, offering, format, author, note, warn) => ({ title, offering, format, author, note, noteColor: warn ? '#945b00' : '#68737d', open });
+    const col = (name, cards) => ({ name, n: String(cards.length), cards });
+    const it = (time, who, what, bg) => ({ time, who, what, bg: bg || '#eef0ff' });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      tabs: [mk('board', 'Board'), mk('draft', 'Draft view'), mk('cal', 'Calendar'), mk('lib', 'Library')],
+      isBoard: tab === 'board' || tab === 'lib', isDraft: tab === 'draft', isCal: tab === 'cal',
+      back: () => this.setState({ tab: 'board' }),
+      cols: [
+        col('Briefs', [k('OutSystems alternatives comparison page', 'A4', 'Web page', 'Sanket', 'from AI-search gap'), k('Credit-union QA pilot one-pager', 'A3', 'One-pager', 'Sanket', 'for Mauli\'s wave')]),
+        col('Waiting on SME', [k('Why testing is now the bottleneck', 'A3', 'LinkedIn', 'Govind', '5 days overdue', true)]),
+        col('Drafting', [k('Snowflake: 2,341 tables to 410 entities', 'B3', 'Case study', 'Sanket', 'AI draft running')]),
+        col('Author approval', [k('Low-code exit: data-parity bugs', 'A4', 'LinkedIn', 'Principal Architect', '1 day'), k('AI speed, minus the slop', 'All', 'LinkedIn', 'Aftab (CEO)', '2 days', true)]),
+        col('Scheduled', [k('Low-code exit blueprint', 'A4', 'PDF', 'Company', 'Tue 10:00'), k('PropTech QA metrics carousel', 'A3', 'Carousel', 'Company', 'Thu 09:30')]),
+        col('Published', [k('AI-first testing baseline, part 1', 'A3', 'Blog', 'Govind', '2,140 views')])
+      ],
+      days: [
+        { day: 'Mon 30 Nov', items: [it('10:00', 'Govind', 'LinkedIn: testing bottleneck (if approved)', '#fff6e5')] },
+        { day: 'Tue 1 Dec', items: [it('10:00', 'Company', 'Low-code exit blueprint PDF + post')] },
+        { day: 'Wed 2 Dec', items: [it('09:00', 'Architect', 'LinkedIn: data-parity bugs')] },
+        { day: 'Thu 3 Dec', items: [it('09:30', 'Company', 'PropTech QA metrics carousel')] },
+        { day: 'Fri 4 Dec', items: [it('11:00', 'Aftab', 'LinkedIn: AI speed, minus the slop', '#fff6e5')] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

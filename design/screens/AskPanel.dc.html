@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<aside aria-label="Ask" style="width:380px;height:100%;min-height:640px;box-sizing:border-box;background:#ffffff;border-left:1px solid rgba(60,66,87,.12);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#3c4257">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(60,66,87,.12)">
+    <div>
+      <div style="font:600 16px Montserrat,sans-serif;color:#1a1f36">Ask</div>
+      <div style="font-size:12px;color:#68737d">Looking at: {{context}}</div>
+    </div>
+    <button type="button" onClick="{{close}}" aria-label="Close Ask" style="min-width:36px;min-height:36px;border:0;border-radius:5px;background:#f4f5f8;color:#1a1f36;font-size:16px;cursor:pointer">×</button>
+  </div>
+  <div style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px">
+    <div style="align-self:flex-end;max-width:88%;background:#505cfd;color:#fff;font-size:14px;line-height:20px;padding:10px 12px;border-radius:10px 10px 2px 10px">{{question}}</div>
+    <div style="max-width:94%;background:#f4f5f8;color:#1a1f36;font-size:14px;line-height:21px;padding:12px;border-radius:10px 10px 10px 2px;white-space:pre-line">{{answer}}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:12px;font-weight:600;color:#68737d">Used</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{sources}}" as="s" hint-placeholder-count="3"><a href="#" style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;text-decoration:none">{{s}}</a></sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:12px;font-weight:600;color:#68737d">Next steps</div>
+      <sc-for list="{{actions}}" as="a" hint-placeholder-count="2">
+        <button type="button" style="text-align:left;min-height:40px;padding:8px 12px;border:1px solid rgba(60,66,87,.2);border-radius:6px;background:#fff;color:#1a1f36;font:500 13px Inter,sans-serif;cursor:pointer">{{a}}</button>
+      </sc-for>
+      <div style="font-size:12px;color:#68737d">Drafts go to the Inbox for approval. Ask never sends anything itself.</div>
+    </div>
+  </div>
+  <form style="padding:12px 16px;border-top:1px solid rgba(60,66,87,.12);display:flex;gap:8px">
+    <label for="askbox" style="position:absolute;left:-9999px">Ask a question</label>
+    <input id="askbox" type="text" placeholder="Ask about any account, campaign or number" style="flex:1;font:inherit;font-size:14px;padding:9px 12px;border:1px solid rgba(60,66,87,.2);border-radius:5px">
+    <button type="button" style="min-height:40px;padding:0 14px;border:0;border-radius:5px;background:#505cfd;color:#fff;font:600 14px Inter,sans-serif">Send</button>
+  </form>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"context":{"editor":null,"default":"Home"},"question":{"editor":null,"default":"Why did A4 replies drop this month?"},"answer":{"editor":null,"default":"Interested replies on A4 OutSystems Exit fell from 6% to 3% after wave 3 started.\n\nTwo causes stand out: step 2 reuses the ROI-calculator angle these contacts already got in wave 1, and 41 drafts cite proof PV-A4-01, which went stale on 20 Nov."},"sources":{"editor":null},"actions":{"editor":null},"onClose":{"editor":null},"$preview":{"width":380,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      context: this.props.context ?? 'Home',
+      question: this.props.question ?? 'Why did A4 replies drop this month?',
+      answer: this.props.answer ?? 'Interested replies on A4 OutSystems Exit fell from 6% to 3% after wave 3 started.\n\nTwo causes stand out: step 2 reuses the ROI-calculator angle these contacts already got in wave 1, and 41 drafts cite proof PV-A4-01, which went stale on 20 Nov.',
+      sources: this.props.sources ?? ['Campaign: A4 wave 3', 'Sequence step 2', 'Proof PV-A4-01'],
+      actions: this.props.actions ?? ['Draft a new step 2 angle (goes to Inbox)', 'Open PV-A4-01 to refresh it', 'Show the 41 affected drafts'],
+      close: () => { if (this.props.onClose) this.props.onClose(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

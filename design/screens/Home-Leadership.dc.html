@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: leadership</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.h2{font:600 17px Montserrat,Inter,sans-serif;color:#1a1f36;margin:0}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="home" home="Home-Leadership.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Aftab" role="CEO · read-only" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1240px;box-sizing:border-box">
+        <div>
+          <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">GTM this quarter</h1>
+          <p class="muted" style="margin:4px 0 0">Q4 2026 · updated hourly · inboxes of leadership are not connected</p>
+        </div>
+
+        <section aria-label="Headline numbers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+          <div class="card" style="padding:16px"><div class="muted" style="font-weight:600;color:#4f566b">SQLs</div><div style="font:700 30px Montserrat,sans-serif;color:#1a1f36">2 <span style="font-size:14px;color:#68737d">of 5</span></div><div style="font-size:12px;color:#945b00;font-weight:600">Projected 4</div></div>
+          <div class="card" style="padding:16px"><div class="muted" style="font-weight:600;color:#4f566b">Opportunities</div><div style="font:700 30px Montserrat,sans-serif;color:#1a1f36">1 <span style="font-size:14px;color:#68737d">of 2</span></div><div style="font-size:12px;color:#156b42;font-weight:600">On track</div></div>
+          <div class="card" style="padding:16px"><div class="muted" style="font-weight:600;color:#4f566b">Pipeline created</div><div style="font:700 30px Montserrat,sans-serif;color:#1a1f36">$310k</div><div style="font-size:12px;color:#156b42;font-weight:600">Up $95k vs Q3</div></div>
+          <div class="card" style="padding:16px"><div class="muted" style="font-weight:600;color:#4f566b">Partner-sourced</div><div style="font:700 30px Montserrat,sans-serif;color:#1a1f36">$35k</div><div style="font-size:12px;color:#4f566b;font-weight:600">Partner A 1 deal · Partner B none yet</div></div>
+        </section>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="src" style="padding:16px">
+            <h2 id="src" class="h2">Where pipeline comes from</h2>
+            <p class="muted" style="margin:4px 0 12px">Share of pipeline created this quarter</p>
+            <div style="display:flex;height:28px;border-radius:6px;overflow:hidden">
+              <div style="width:45%;background:#505cfd"></div><div style="width:31%;background:#9c43fe"></div><div style="width:13%;background:#10b981"></div><div style="width:11%;background:#f59e0b"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px">
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#505cfd"></span> Outbound 45% · $140k</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#9c43fe"></span> Inbound 31% · $95k</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10b981"></span> Referral 13% · $40k</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f59e0b"></span> Partner 11% · $35k</span>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="ap" style="padding:16px">
+            <h2 id="ap" class="h2">Waiting for your approval · 2</h2>
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid rgba(60,66,87,.08);font-size:13px"><div><div style="font-weight:600;color:#1a1f36">LinkedIn post: "AI speed, minus the slop"</div><div class="muted" style="font-size:12px">Drafted from your ISQ talk · all numbers sourced</div></div><a class="btn" href="Inbox.dc.html" style="background:#505cfd;color:#fff">Review</a></div>
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid rgba(60,66,87,.08);font-size:13px"><div><div style="font-weight:600;color:#1a1f36">C-level email cohort, A4 wave 3 (12 emails)</div><div class="muted" style="font-size:12px">Sends from your indexnine.tech mailbox · or delegate to Mauli</div></div><a class="btn" href="Inbox.dc.html" style="background:#eaecef;color:#1a1f36">Review</a></div>
+          </section>
+        </div>
+
+        <section class="card" aria-labelledby="top" style="padding:16px">
+          <h2 id="top" class="h2">Top deals</h2>
+          <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:640px;margin-top:10px">
+            <thead><tr><th class="th">Account</th><th class="th">Offering</th><th class="th">Stage</th><th class="th">Value</th><th class="th">Source</th><th class="th">Owner</th></tr></thead>
+            <tbody>
+              <tr><td class="td" style="font-weight:600;color:#1a1f36">Vantage Freight</td><td class="td">A4 OutSystems Exit</td><td class="td">Proposal sent</td><td class="td">$85k</td><td class="td">Outbound</td><td class="td">Rohan</td></tr>
+              <tr><td class="td" style="font-weight:600;color:#1a1f36">Meridian Credit Union</td><td class="td">A3 AI-First Testing</td><td class="td">Scoping</td><td class="td">$60k</td><td class="td">Referral</td><td class="td">Rohan</td></tr>
+              <tr><td class="td" style="font-weight:600;color:#1a1f36">Corvel Health</td><td class="td">B3 Build an agent</td><td class="td">Discovery</td><td class="td">$40k</td><td class="td">Inbound</td><td class="td">Priya</td></tr>
+              <tr><td class="td" style="font-weight:600;color:#1a1f36">Northgate Logistics</td><td class="td">A4 OutSystems Exit</td><td class="td">Discovery</td><td class="td">$35k</td><td class="td">Partner (Partner A)</td><td class="td">Rohan</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Leadership view" question="How much pipeline came from partners this quarter vs direct?" answer="Partners sourced $35k (11%), all from Partner A on one A4 deal. Direct sources produced $275k: outbound $140k, inbound $95k, referrals $40k. Partner B has no registered deals yet." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const askOpen = !!(this.state && this.state.askOpen);
+    return { askOpen, toggleAsk: () => this.setState({ askOpen: !askOpen }) };
+  }
+}
+</script>
+</body>
+</html>

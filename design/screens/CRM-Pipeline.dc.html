@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deals pipeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.col{flex:1 1 210px;min-width:210px;background:#f4f5f8;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="deals" home="Home-Seller.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Rohan" role="Account executive" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Deals</h1>
+            <p class="muted" style="margin:4px 0 0">8 open · $355k · BANTT must be complete to leave Discovery</p>
+          </div>
+          <div style="display:flex;gap:8px"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Forecast view</button><button type="button" class="btn" style="background:#505cfd;color:#fff">New deal</button></div>
+        </div>
+        <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">
+          <sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+            <section class="col" aria-label="{{c.name}}">
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#1a1f36"><span>{{c.name}}</span><span style="color:#68737d">{{c.sum}}</span></div>
+              <sc-for list="{{c.cards}}" as="k" hint-placeholder-count="2">
+                <a href="CRM-Account.dc.html" class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px;color:#3c4257">
+                  <span style="display:flex;justify-content:space-between;gap:6px"><strong style="font-size:13px;color:#1a1f36">{{k.name}}</strong><strong style="font-size:13px;color:#1a1f36">{{k.value}}</strong></span>
+                  <span style="display:flex;gap:4px;flex-wrap:wrap"><span class="tag">{{k.off}}</span><span class="tag" style="background:#f4f5f8;color:#4f566b">{{k.src}}</span></span>
+                  <span style="font-size:12px;color:{{k.hColor}};font-weight:600">{{k.health}}</span>
+                  <span class="muted" style="font-size:12px">{{k.owner}}</span>
+                </a>
+              </sc-for>
+            </section>
+          </sc-for>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Deals" question="Which deals are at risk this week?" answer="Vantage Freight: proposal sent 16 days ago, no reply, only the VP Engineering engaged. Draft a note to their CFO. Corvel Health: still in Discovery without a timeline; the Concierge chat suggests renewal pressure, so ask about it on the next call." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const k = (name, value, off, src, health, owner, bad) => ({ name, value, off, src, health, owner, hColor: bad ? '#b92525' : '#156b42' });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      cols: [
+        { name: 'Qualified meeting', sum: '$45k', cards: [k('FinEdge Corp', '$45k', 'A4', 'Referral', 'Meeting today', 'Rohan')] },
+        { name: 'Discovery', sum: '$75k', cards: [k('Corvel Health', '$40k', 'B3', 'Inbound', 'BANTT: timeline missing', 'Priya', true), k('Northgate Logistics', '$35k', 'A4', 'Partner (Partner A)', 'Active', 'Rohan')] },
+        { name: 'Scoping', sum: '$60k', cards: [k('Meridian Credit Union', '$60k', 'A3', 'Referral', 'Budget owner unknown', 'Rohan', true)] },
+        { name: 'Proposal sent', sum: '$115k', cards: [k('Vantage Freight', '$85k', 'A4', 'Outbound', 'Quiet 16 days, one contact', 'Rohan', true), k('Brightline PropTech', '$30k', 'A3', 'Outbound', 'Recap drafted', 'Priya')] },
+        { name: 'Negotiation', sum: '$60k', cards: [k('Larchmont Bank', '$60k', 'A3', 'Champion', 'Legal review', 'Rohan')] },
+        { name: 'Won this quarter', sum: '$48k', cards: [k('Kingsley Freight', '$48k', 'A4', 'Partner (Partner A)', 'Now Current client', 'Rohan')] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

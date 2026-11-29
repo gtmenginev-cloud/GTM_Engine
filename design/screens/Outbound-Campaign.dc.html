@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campaign: OutSystems Exit wave 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d;vertical-align:bottom}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+.src{display:block;font-size:11px;color:#68737d;margin-top:2px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="outbound" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" scope="A4 OutSystems Exit" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div>
+            <a href="Outbound-Campaigns.dc.html" style="font-size:13px">Outbound / Campaigns</a>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:4px 0 6px">OutSystems Exit · wave 3</h1>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">A4 OutSystems Exit</span><span class="tag" style="background:#eaf8f1;color:#156b42">Live</span><span class="tag" style="background:#f4f5f8;color:#4f566b">Owner: Mauli</span><span class="tag" style="background:#f4f5f8;color:#4f566b">Sender: ceo-sender@indexnine.tech</span><span class="tag" style="background:#f4f5f8;color:#4f566b">620 of 1,000 credits</span></div>
+          </div>
+          <div style="display:flex;gap:8px"><a class="btn" href="Outbound-Prospect.dc.html" style="background:#eaecef;color:#1a1f36">Add accounts</a><button type="button" class="btn" style="background:#505cfd;color:#fff">Run research on 6 new</button></div>
+        </div>
+
+        <div role="tablist" aria-label="Campaign sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:40px;padding:0 14px;border:0;background:none;border-bottom:2px solid {{t.line}};color:{{t.fg}};font:600 14px Inter,sans-serif;cursor:pointer">{{t.label}}</button></sc-for>
+        </div>
+
+        <sc-if value="{{isResearch}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center">
+            <p class="muted" style="margin:0">One row per account, one column per research question. Every answer has a source; low-confidence cells are amber. Click a cell to correct it.</p>
+            <span class="muted">58 of 64 researched · 9 cells need review</span>
+          </div>
+          <div class="card" style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:1100px">
+              <thead><tr><th class="th">Account</th><th class="th">Runs OutSystems?</th><th class="th">App estate</th><th class="th">Licence renewal clue</th><th class="th">Revenue (public source)</th><th class="th">Migration intent</th><th class="th">Warm path</th><th class="th">Result</th></tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                  <tr>
+                    <td class="td"><a href="CRM-Account.dc.html" style="font-weight:600">{{r.name}}</a><span class="src">{{r.meta}}</span></td>
+                    <td class="td" style="background:{{r.b1}}">{{r.c1}}<span class="src">{{r.s1}}</span></td>
+                    <td class="td" style="background:{{r.b2}}">{{r.c2}}<span class="src">{{r.s2}}</span></td>
+                    <td class="td" style="background:{{r.b3}}">{{r.c3}}<span class="src">{{r.s3}}</span></td>
+                    <td class="td" style="background:{{r.b4}}">{{r.c4}}<span class="src">{{r.s4}}</span></td>
+                    <td class="td" style="background:{{r.b5}}">{{r.c5}}<span class="src">{{r.s5}}</span></td>
+                    <td class="td">{{r.warm}}</td>
+                    <td class="td"><span class="tag" style="background:{{r.rbg}};color:{{r.rfg}}">{{r.result}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isGates}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{gates}}" as="g" hint-placeholder-count="7">
+              <div style="display:grid;grid-template-columns:200px 1fr 60px;gap:12px;align-items:center;font-size:13px">
+                <span style="font-weight:600;color:#1a1f36">{{g.name}}</span>
+                <div style="height:18px;background:#f4f5f8;border-radius:4px"><div style="width:{{g.w}};height:18px;background:#505cfd;border-radius:4px"></div></div>
+                <span style="text-align:right;font-weight:600">{{g.n}}</span>
+                <span></span><span class="muted" style="font-size:12px;margin-top:-6px">{{g.why}}</span><span></span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isSequence}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="padding:16px">
+            <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:14px">
+              <li><strong style="color:#1a1f36">Day 0 · Email</strong> · signal + proof + Sprint Zero ask, under 90 words <span class="muted">· 31 sent · 4 interested</span></li>
+              <li><strong style="color:#1a1f36">Day 2 · LinkedIn connect</strong> · manual task with suggested note <span class="muted">· 22 done</span></li>
+              <li><strong style="color:#1a1f36">Day 5 · Email</strong> · share the low-code exit blueprint <span class="muted">· 18 sent · 1 interested</span></li>
+              <li><strong style="color:#1a1f36">Day 9 · LinkedIn comment</strong> · comment on their latest post <span class="muted">· 9 done</span></li>
+              <li><strong style="color:#1a1f36">Day 14 · Email</strong> · break-up note, offer the ROI calculator <span class="muted">· not reached</span></li>
+            </ol>
+            <p class="muted" style="margin:12px 0 0">Replies, out-of-office, job changes and new warm paths pause or stop the sequence automatically.</p>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isBrief}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px">
+            <div class="card" style="padding:16px;font-size:14px;line-height:22px"><h2 style="font:600 16px Montserrat,sans-serif;margin:0 0 8px;color:#1a1f36">Brief</h2><p style="margin:0">Help companies on OutSystems get off it before licence renewal. ICP: confirmed or likely OutSystems users, 50 to 500 employees, $50M to $500M revenue, US first. Exclude IT services firms, competitors, government, NGOs. Personas: CTO, VP Engineering, Head of IT, CFO.</p></div>
+            <div class="card" style="padding:16px"><h2 style="font:600 16px Montserrat,sans-serif;margin:0 0 8px;color:#1a1f36">Research recipe</h2>
+              <ol style="margin:0;padding-left:20px;font-size:14px;line-height:22px"><li>Runs OutSystems? Pass: Confirmed or Likely</li><li>How many apps or modules?</li><li>Any licence renewal clue?</li><li>Revenue from a public source, $50M to $500M</li><li>Migration intent: hiring, new CTO, cloud announcements</li></ol>
+              <p class="muted" style="margin:8px 0 0">Sources: job posts, TheirStack, Sales Navigator developer profiles, OutSystems case studies, press.</p></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isResults}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+            <div class="card" style="padding:14px"><div class="muted">Interested replies</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">4 <span style="font-size:13px;color:#68737d">of 31 (13%)</span></div></div>
+            <div class="card" style="padding:14px"><div class="muted">Meetings</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">2</div></div>
+            <div class="card" style="padding:14px"><div class="muted">SQLs</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">1</div></div>
+            <div class="card" style="padding:14px"><div class="muted">Credits per SQL</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">620</div></div>
+            <div class="card" style="padding:14px"><div class="muted">Bounce rate</div><div style="font:700 26px Montserrat,sans-serif;color:#1a1f36">1.8%</div></div>
+          </div>
+        </sc-if>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="OutSystems Exit · wave 3" question="Why did Corvel Health fail research?" answer="Revenue could not be confirmed from a public source. Apollo lists $210M, but the recipe does not accept Apollo revenue on its own. Their latest annual report is not public. You can override with a source, or leave it out." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'research';
+    const mk = (key, label) => ({ label, on: tab === key, line: tab === key ? '#505cfd' : 'transparent', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    const low = '#fff6e5', ok = 'transparent';
+    const R = { Pass: ['#eaf8f1', '#156b42'], Fail: ['#fdecec', '#b92525'], Review: ['#fff6e5', '#945b00'], Warm: ['#eef0ff', '#2530b0'] };
+    const row = (name, meta, c, warm, result) => { const o = { name, meta, warm, result, rbg: R[result][0], rfg: R[result][1] }; c.forEach((x, i) => { o['c' + (i + 1)] = x[0]; o['s' + (i + 1)] = x[1]; o['b' + (i + 1)] = x[2] ? low : ok; }); return o; };
+    const gate = (name, n, of, why) => ({ name, n: String(n), w: Math.round(n / of * 100) + '%', why });
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      tabs: [mk('brief', 'Brief and recipe'), mk('research', 'Research table'), mk('gates', 'Accounts by gate'), mk('sequence', 'Sequence'), mk('results', 'Results')],
+      isResearch: tab === 'research', isGates: tab === 'gates', isSequence: tab === 'sequence', isBrief: tab === 'brief', isResults: tab === 'results',
+      rows: [
+        row('FinEdge Corp', 'FinTech · 220 people', [['Confirmed', '4 job posts · 94'], ['~60 apps', 'Job post text · 70'], ['Renews March', 'VP Eng reply · 90'], ['$180M', 'Press release · 85'], ['Hiring Java team', 'Job posts · 94']], 'QA Lead', 'Warm'),
+        row('Halcyon Payments', 'FinTech · 310 people', [['Confirmed', 'TheirStack + jobs · 90'], ['Unknown', 'No source found', true], ['None found', '-'], ['$140M', 'Funding news · 80'], ['3 migration roles', 'Job posts · 90']], 'None', 'Pass'),
+        row('Northgate Logistics', 'Logistics · 410 people', [['Likely', 'Developer profiles · 72'], ['~25 apps', 'Case study · 65', true], ['None found', '-'], ['$260M', 'Annual report · 90'], ['New CTO, 40 days', 'LinkedIn · 85']], 'Partner: Partner A', 'Review'),
+        row('Corvel Health', 'Healthcare · 380 people', [['Confirmed', 'OutSystems case study · 95'], ['~120 modules', 'Case study · 80'], ['None found', '-'], ['Unconfirmed', 'Apollo only', true], ['Visited our page 3x', 'Site visits · 99']], 'None', 'Fail'),
+        row('Vantage Freight', 'Logistics · 260 people', [['Confirmed', 'Job posts · 88'], ['~40 apps', 'Job post text · 60', true], ['Budget cycle Jan', 'Earnings call · 70'], ['$95M', 'Press · 80'], ['Cloud move announced', 'Press · 85']], 'None', 'Pass'),
+        row('Brightline PropTech', 'PropTech · 150 people', [['Likely', 'Developer profiles · 68', true], ['Unknown', 'No source found', true], ['None found', '-'], ['$60M', 'Funding news · 75'], ['None found', '-']], 'None', 'Review')
+      ],
+      gates: [
+        gate('1 ICP fit', 58, 64, '6 failed: 3 IT services firms, 2 too small, 1 active client'),
+        gate('2 Why now (signal under 60 days)', 49, 64, '9 have no live signal yet; recheck weekly'),
+        gate('3 Research complete', 44, 64, '5 waiting on low-confidence review'),
+        gate('4 Buying committee mapped', 42, 64, '2 missing an economic buyer'),
+        gate('5 Contactable (verified email)', 40, 64, '2 catch-all domains held back'),
+        gate('6 Draft passes guards', 38, 64, '2 cited a stale proof item'),
+        gate('7 Deliverability', 38, 64, 'Within caps; bounce rate 1.8%')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account: FinEdge Corp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+.h3{font:600 15px Montserrat,sans-serif;color:#1a1f36;margin:0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="accounts" home="Home-Seller.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Rohan" role="Account executive" scope="A4 OutSystems Exit" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div>
+          <a href="CRM-Accounts.dc.html" style="font-size:13px">CRM / Accounts</a>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;margin-top:4px">
+            <div>
+              <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">FinEdge Corp</h1>
+              <p class="muted" style="margin:2px 0 8px">finedge.com · FinTech · 220 people · New York · revenue $180M (press release, 2026)</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Open opportunity</span><span class="tag" style="background:#f4f5f8;color:#4f566b">A4 OutSystems Exit</span><span class="tag" style="background:#f4f5f8;color:#4f566b">Tier 1</span><span class="tag" style="background:#f4f5f8;color:#4f566b">Owner: Rohan</span><span class="tag" style="background:#fff6e5;color:#945b00">Lock: referral in progress, cold outbound paused</span></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Log note</button><button type="button" class="btn" style="background:#505cfd;color:#fff">Open pre-read</button></div>
+          </div>
+        </div>
+
+        <section class="card" aria-label="AI brief" style="padding:16px;background:#f7f8ff;border-color:#c9cdfd">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 class="h3">Brief</h2><span class="muted" style="font-size:12px">updated 08:10 from email, calendar and research</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px;font-size:13px;line-height:20px">
+            <div><strong style="color:#1a1f36">Why now</strong><br>4 OutSystems maintenance roles posted 18 days ago; licences renew in March.</div>
+            <div><strong style="color:#1a1f36">Last touch</strong><br>VP Engineering replied to the QA Lead's intro asking for the blueprint (3 days ago).</div>
+            <div><strong style="color:#1a1f36">Next step</strong><br>Discovery call today 11:30. Confirm budget owner and timeline.</div>
+          </div>
+        </section>
+
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+          <section style="flex:999 1 480px;min-width:0" aria-label="Record details">
+            <div role="tablist" aria-label="Account sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap;margin-bottom:12px">
+              <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:40px;padding:0 12px;border:0;background:none;border-bottom:2px solid {{t.line}};color:{{t.fg}};font:600 13px Inter,sans-serif;cursor:pointer">{{t.label}}</button></sc-for>
+            </div>
+            <sc-if value="{{isTimeline}}" hint-placeholder-val="{{true}}">
+              <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+                <sc-for list="{{timeline}}" as="e" hint-placeholder-count="7">
+                  <li style="display:grid;grid-template-columns:88px 14px 1fr;gap:10px;padding:10px 0">
+                    <span class="muted" style="font-size:12px">{{e.when}}</span>
+                    <span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:{{e.dot}};margin-top:4px"></span>
+                    <span style="font-size:13px;line-height:19px"><strong style="color:#1a1f36">{{e.what}}</strong><br><span class="muted" style="font-size:12px">{{e.src}}</span></span>
+                  </li>
+                </sc-for>
+              </ol>
+            </sc-if>
+            <sc-if value="{{isPeople}}" hint-placeholder-val="{{false}}">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+                  <div class="card" style="padding:12px;font-size:13px"><strong style="color:#1a1f36">{{p.name}}</strong><div class="muted" style="font-size:12px">{{p.title}}</div><div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="tag">{{p.role}}</span><span class="tag" style="background:#f4f5f8;color:#4f566b">{{p.status}}</span></div></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{isOther}}" hint-placeholder-val="{{false}}">
+              <div class="card" style="padding:16px;font-size:14px;line-height:22px">{{otherText}}</div>
+            </sc-if>
+          </section>
+
+          <aside style="flex:1 1 280px;max-width:340px;display:flex;flex-direction:column;gap:16px">
+            <section class="card" style="padding:16px">
+              <h2 class="h3">Deal · Sprint Zero, low-code exit</h2>
+              <div class="kv"><span>Stage</span><strong style="color:#1a1f36">Qualified meeting (SQL)</strong></div>
+              <div class="kv"><span>Value</span><strong style="color:#1a1f36">$45k est.</strong></div>
+              <div class="kv"><span>Source</span><strong style="color:#1a1f36">Referral (employee)</strong></div>
+              <div class="kv"><span>Health</span><strong style="color:#156b42">Active · 3 contacts</strong></div>
+            </section>
+            <section class="card" style="padding:16px">
+              <h2 class="h3">BANTT</h2>
+              <div class="kv"><span>Budget</span><span style="color:#945b00;font-weight:600">Not yet known</span></div>
+              <div class="kv"><span>Authority</span><span>CTO signs; VP Eng champion</span></div>
+              <div class="kv"><span>Need</span><span>Exit OutSystems before renewal</span></div>
+              <div class="kv"><span>Timeline</span><span>Decide by February</span></div>
+              <div class="kv"><span>Technical fit</span><span>Java microservices target</span></div>
+              <p class="muted" style="margin:8px 0 0;font-size:12px">Filled from emails and call notes; edit any field.</p>
+            </section>
+          </aside>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{true}}">
+        <dc-import name="AskPanel" context="FinEdge Corp" question="Brief me for my 11:30 call. What objections should I expect?" answer="They engaged through the QA Lead's intro and asked for the low-code exit blueprint. Likely objections: running OutSystems and the new stack side by side, data parity during cutover, and cost before renewal. Answer with the 400+ app exit (anonymized): 6 weeks to production, 70% lower running cost." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const askOpen = s.askOpen === undefined ? true : s.askOpen;
+    const tab = s.tab || 'timeline';
+    const mk = (key, label) => ({ label, on: tab === key, line: tab === key ? '#505cfd' : 'transparent', fg: tab === key ? '#2530b0' : '#4f566b', pick: () => this.setState({ tab: key }) });
+    const D = { email: '#505cfd', meeting: '#10b981', signal: '#f59e0b', referral: '#9c43fe', web: '#06b6d4' };
+    const e = (when, what, src, kind) => ({ when, what, src, dot: D[kind] });
+    const others = { signals: '4 OutSystems maintenance roles (job board, 18 days, confidence 94). Visited the OutSystems migration page twice (company-level visit data). Licence renewal in March (from VP Engineering reply).', warm: 'QA Lead worked with Priya Raman for 3 years at a previous company (consented work history). Intro sent from the QA Lead\'s Gmail on 24 Nov; logged automatically.', research: 'A4 recipe: runs OutSystems: Confirmed. App estate: about 60 apps. Renewal: March. Revenue: $180M (press release). Migration intent: hiring a Java team.' };
+    return {
+      askOpen, toggleAsk: () => this.setState({ askOpen: !askOpen }),
+      tabs: [mk('timeline', 'Timeline'), mk('people', 'People · 5'), mk('signals', 'Signals'), mk('warm', 'Warm paths'), mk('research', 'Research'), mk('content', 'Content engaged')],
+      isTimeline: tab === 'timeline', isPeople: tab === 'people', isOther: ['signals', 'warm', 'research', 'content'].indexOf(tab) > -1,
+      otherText: others[tab] || 'Downloaded the low-code exit blueprint (2 people). Viewed the OutSystems migration page 3 times. Opened Govind\'s testing post on LinkedIn.',
+      timeline: [
+        e('Today 11:30', 'Discovery call booked: VP Engineering, Head of QA', 'Rohan\'s calendar', 'meeting'),
+        e('26 Nov', 'Priya replied: "Send the blueprint; renewal is in March"', 'Gmail thread, QA Lead', 'email'),
+        e('24 Nov', 'Warm intro sent by QA Lead', 'Referral engine, sent from Gmail', 'referral'),
+        e('22 Nov', 'Cold outbound paused: warm path found', 'Account lock', 'referral'),
+        e('19 Nov', 'Two visits to the OutSystems migration page', 'Visitor intelligence', 'web'),
+        e('11 Nov', '4 OutSystems maintenance roles posted', 'Signal, job board', 'signal')
+      ],
+      people: [
+        { name: 'Priya Raman', title: 'VP Engineering', role: 'Champion', status: 'Engaged' },
+        { name: 'David Chen', title: 'CTO', role: 'Economic buyer', status: 'Not contacted' },
+        { name: 'Lena Novak', title: 'Head of QA', role: 'Technical evaluator', status: 'In meeting' },
+        { name: 'Omar Siddiqui', title: 'CFO', role: 'Budget', status: 'Not contacted' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

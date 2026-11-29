@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: seller</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.h2{font:600 17px Montserrat,Inter,sans-serif;color:#1a1f36;margin:0}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="home" home="Home-Seller.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Rohan" role="Account executive" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1240px;box-sizing:border-box">
+        <div>
+          <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Today, Rohan</h1>
+          <p class="muted" style="margin:4px 0 0">2 meetings · 6 open deals worth $310k · 1 deal needs attention</p>
+        </div>
+
+        <section aria-labelledby="mt" style="display:flex;flex-direction:column;gap:12px">
+          <h2 id="mt" class="h2">Today's meetings</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px">
+            <article class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;border-top:3px solid #505cfd">
+              <div style="display:flex;justify-content:space-between;gap:8px"><strong style="font:600 16px Montserrat,sans-serif;color:#1a1f36">FinEdge Corp · discovery</strong><span class="tag">11:30</span></div>
+              <div class="muted">With VP Engineering and Head of QA · came from a warm intro (QA Lead)</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;line-height:20px">
+                <li><strong>Why now:</strong> 4 OutSystems maintenance roles posted 18 days ago</li>
+                <li><strong>Lead with:</strong> 2-week Sprint Zero; low-code exit, 400+ apps, 70% lower cost (anonymized)</li>
+                <li><strong>Expect:</strong> "Can you keep the old app running during the rewrite?"</li>
+              </ul>
+              <div style="display:flex;gap:8px"><a class="btn" href="CRM-Account.dc.html" style="background:#505cfd;color:#fff">Open pre-read</a><a class="btn" href="CRM-Account.dc.html" style="background:#eaecef;color:#1a1f36">Account</a></div>
+            </article>
+            <article class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;gap:8px"><strong style="font:600 16px Montserrat,sans-serif;color:#1a1f36">Meridian Credit Union · scoping</strong><span class="tag">16:00</span></div>
+              <div class="muted">With CTO · stage: Scoping (AI-first testing pilot)</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;line-height:20px">
+                <li><strong>Open item:</strong> budget owner not confirmed (BANTT: B missing)</li>
+                <li><strong>Bring:</strong> 4-week pilot plan and the credit-union sprint one-pager</li>
+              </ul>
+              <div style="display:flex;gap:8px"><a class="btn" href="CRM-Account.dc.html" style="background:#eaecef;color:#1a1f36">Open pre-read</a></div>
+            </article>
+          </div>
+        </section>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start">
+          <section class="card" aria-labelledby="dl" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 id="dl" class="h2">Deals needing attention</h2><a href="CRM-Pipeline.dc.html" style="font-size:13px;font-weight:600">Pipeline</a></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Vantage Freight · $85k · Proposal sent</div><div class="muted" style="font-size:12px">Quiet for 16 days · only one contact engaged</div></div><span class="tag" style="background:#fdecec;color:#b92525">At risk</span></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Corvel Health · $40k · Discovery</div><div class="muted" style="font-size:12px">BANTT timeline missing</div></div><span class="tag" style="background:#fff6e5;color:#945b00">Fill BANTT</span></div>
+          </section>
+          <section class="card" aria-labelledby="fu" style="padding:16px">
+            <h2 id="fu" class="h2">Follow-ups drafted for you</h2>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Recap to Brightline PropTech</div><div class="muted" style="font-size:12px">From yesterday's call transcript · Sprint Zero scope attached</div></div><a class="btn" href="Inbox.dc.html" style="background:#505cfd;color:#fff">Review</a></div>
+            <div class="row"><div><div style="font-weight:600;color:#1a1f36">Nudge to Vantage Freight CFO</div><div class="muted" style="font-size:12px">Multi-thread the stalled proposal</div></div><a class="btn" href="Inbox.dc.html" style="background:#eaecef;color:#1a1f36">Review</a></div>
+          </section>
+        </div>
+
+        <section class="card" aria-labelledby="cl" style="padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 id="cl" class="h2">My clients</h2><span class="muted" style="font-size:12px">for account managers and customer success</span></div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;min-width:640px;margin-top:10px;font-size:13px">
+              <thead><tr><th style="text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d">Client</th><th style="text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d">Billing</th><th style="text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d">Health</th><th style="text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d">Suggested ask</th></tr></thead>
+              <tbody>
+                <tr><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08);font-weight:600;color:#1a1f36">Northwind Logistics</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Active · billed Nov</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)"><span class="tag" style="background:#eaf8f1;color:#156b42">Strong</span></td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Case study after 35% cloud cost result <a href="#">Ask</a></td></tr>
+                <tr><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08);font-weight:600;color:#1a1f36">Tidewater Retail</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Active · billed Nov</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)"><span class="tag" style="background:#eaf8f1;color:#156b42">Strong</span></td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Intro to 2 target accounts their CTO knows <a href="Referrals.dc.html">Ask</a></td></tr>
+                <tr><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08);font-weight:600;color:#1a1f36">Kestrel Media</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Billing stopped Oct</td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)"><span class="tag" style="background:#f4f5f8;color:#4f566b">Past client</span></td><td style="padding:10px;border-top:1px solid rgba(60,66,87,.08)">Track champions for job changes <a href="Referrals.dc.html">Open</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="FinEdge Corp" question="Brief me for the FinEdge call. What did they say last time?" answer="Their VP Engineering replied to the QA Lead's intro asking for the low-code exit blueprint and said licences renew in March. No objections recorded yet. Likely ones: running both platforms during migration, and data parity." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const askOpen = !!(this.state && this.state.askOpen);
+    return { askOpen, toggleAsk: () => this.setState({ askOpen: !askOpen }) };
+  }
+}
+</script>
+</body>
+</html>

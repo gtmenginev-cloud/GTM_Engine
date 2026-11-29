@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prospect search (Apollo)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px}
+.flt{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#1a1f36}
+.chip{font-size:12px;font-weight:500;padding:4px 8px;border-radius:5px;background:#eef0ff;color:#2530b0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="outbound" home="Home-Campaign.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Mauli" role="Campaigns and data" scope="A4 OutSystems Exit" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Prospect search</h1>
+            <p class="muted" style="margin:4px 0 0">Searches Apollo's database at no credit cost. Only the people you add are enriched.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Import CSV (Sales Navigator, TheirStack)</button><button type="button" class="btn" style="background:#eaecef;color:#1a1f36">Save search</button></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+          <aside class="card" aria-label="Filters" style="flex:1 1 240px;max-width:280px;padding:16px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><strong style="font:600 15px Montserrat,sans-serif;color:#1a1f36">Filters</strong><span class="tag">ICP: A4 preset</span></div>
+            <div class="flt">Job titles<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip">CTO</span><span class="chip">VP Engineering</span><span class="chip">Head of IT</span><span class="chip">CFO</span></div></div>
+            <div class="flt">Technology used<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip">OutSystems</span></div></div>
+            <div class="flt">Employees<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip">50 to 500</span></div></div>
+            <div class="flt">Location<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip">United States</span><span class="chip">Canada</span></div></div>
+            <div class="flt">Industry<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip">Financial services</span><span class="chip">Logistics</span><span class="chip">Healthcare</span></div></div>
+            <div class="flt">Exclude<div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip" style="background:#fdecec;color:#b92525">IT services</span><span class="chip" style="background:#fdecec;color:#b92525">Clients</span><span class="chip" style="background:#fdecec;color:#b92525">Do not contact</span></div></div>
+            <p class="muted" style="margin:0;font-size:12px">Revenue is checked later by research from public sources; Apollo revenue alone does not pass Gate 1.</p>
+          </aside>
+
+          <section style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px">
+            <div class="muted">1,284 people at 212 companies · showing 6</div>
+            <div class="card" style="overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;min-width:760px">
+                <thead><tr><th class="th" style="width:36px"><span style="position:absolute;left:-9999px">Select</span></th><th class="th">Person</th><th class="th">Company</th><th class="th">Location</th><th class="th">In our CRM?</th><th class="th">Email</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+                    <tr style="background:{{r.bg}}">
+                      <td class="td"><input type="checkbox" aria-label="Select {{r.name}}" checked="{{r.on}}" disabled="{{r.blocked}}" onChange="{{r.toggle}}" style="width:18px;height:18px"></td>
+                      <td class="td"><strong style="color:#1a1f36">{{r.name}}</strong><div class="muted" style="font-size:12px">{{r.title}}</div></td>
+                      <td class="td">{{r.company}}<div class="muted" style="font-size:12px">{{r.size}}</div></td>
+                      <td class="td">{{r.loc}}</td>
+                      <td class="td"><span class="tag" style="background:{{r.cbg}};color:{{r.cfg}}">{{r.crm}}</span></td>
+                      <td class="td" style="color:#68737d">{{r.email}}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;position:sticky;bottom:0">
+              <div style="font-size:14px"><strong style="color:#1a1f36">{{count}} selected</strong> · enrich work email only · estimated <strong style="color:#1a1f36">{{cost}} credits</strong> · campaign budget left 380</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" style="width:18px;height:18px"> Also reveal phone (up to 8 more credits each)</label>
+                <button type="button" class="btn" style="background:#505cfd;color:#fff">Enrich and add to wave 3</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Prospect search" question="Find OutSystems users in US FinTech with a new CTO in the last 90 days." answer="Apollo returns 38 people at 14 companies. 4 companies are already in our CRM (1 is a client, excluded). I can save the other 10 companies as a list and queue research before you spend any credits." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const sel = s.sel || { 0: true, 1: true, 3: true };
+    const C = { New: ['#eaf8f1', '#156b42'], 'In CRM': ['#f4f5f8', '#4f566b'], Client: ['#fdecec', '#b92525'], 'Do not contact': ['#fdecec', '#b92525'], 'Partner lock': ['#fff6e5', '#945b00'] };
+    const base = [
+      ['Priya Raman', 'VP Engineering', 'FinEdge Corp', '220 people', 'New York', 'In CRM'],
+      ['Marcus Hale', 'CTO', 'Halcyon Payments', '310 people', 'Austin', 'New'],
+      ['Dana Ortiz', 'Head of IT', 'Tidewater Retail', '480 people', 'Chicago', 'Client'],
+      ['Leo Brandt', 'VP Engineering', 'Quarry Insurance', '190 people', 'Boston', 'New'],
+      ['Sam Okafor', 'CTO', 'Northgate Logistics', '410 people', 'Dallas', 'Partner lock'],
+      ['Ana Ruiz', 'CFO', 'Linden Bank', '150 people', 'Toronto', 'Do not contact']
+    ];
+    const rows = base.map((b, i) => {
+      const blocked = b[5] === 'Client' || b[5] === 'Do not contact' || b[5] === 'Partner lock';
+      const on = !!sel[i] && !blocked;
+      return { name: b[0], title: b[1], company: b[2], size: b[3], loc: b[4], crm: b[5], cbg: C[b[5]][0], cfg: C[b[5]][1], blocked, on, bg: on ? '#f7f8ff' : '#fff', email: b[5] === 'In CRM' ? 'p.raman@finedge.com (verified)' : 'hidden until enriched', toggle: () => { const n = Object.assign({}, sel); n[i] = !n[i]; this.setState({ sel: n }); } };
+    });
+    const count = rows.filter(r => r.on && r.crm !== 'In CRM').length;
+    return { askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }), rows, count: String(count), cost: count + ' to ' + count * 2 };
+  }
+}
+</script>
+</body>
+</html>

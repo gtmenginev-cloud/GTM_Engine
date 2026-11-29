@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brain: offerings and proof</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#fafafc;font-family:Inter,system-ui,sans-serif;color:#3c4257}
+a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
+.card{background:#fff;border:1px solid rgba(60,66,87,.12);border-radius:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef0ff;color:#2530b0;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:5px;font:600 13px Inter,sans-serif;border:0;cursor:pointer}
+.muted{font-size:13px;color:#68737d}
+.th{text-align:left;padding:8px 10px;background:#f4f5f8;font-size:12px;color:#68737d;white-space:nowrap}
+.td{padding:10px;border-top:1px solid rgba(60,66,87,.08);font-size:13px;vertical-align:top}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh">
+  <dc-import name="Sidebar" active="brain" home="Home-Content.dc.html" hint-size="240px,100%"></dc-import>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <dc-import name="TopBar" person="Sanket" role="Content and search" on-ask="{{toggleAsk}}" hint-size="100%,56px"></dc-import>
+    <div style="display:flex;flex:1;min-height:0">
+      <main style="flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <h1 style="font:700 24px/32px Montserrat,sans-serif;color:#1a1f36;margin:0">Offerings and proof</h1>
+            <p class="muted" style="margin:4px 0 0">Every number in anything external must map to an active proof item with a source.</p>
+          </div>
+          <button type="button" class="btn" style="background:#505cfd;color:#fff">Add proof item</button>
+        </div>
+        <div role="tablist" aria-label="Brain sections" style="display:flex;gap:4px;border-bottom:1px solid rgba(60,66,87,.12);flex-wrap:wrap">
+          <button type="button" role="tab" aria-selected="true" style="min-height:40px;padding:0 14px;border:0;background:none;border-bottom:2px solid #505cfd;color:#2530b0;font:600 14px Inter,sans-serif">Proof vault · 18</button>
+          <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;color:#4f566b;font:600 14px Inter,sans-serif">Offerings · 8</button>
+          <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;color:#4f566b;font:600 14px Inter,sans-serif">ICPs and personas</button>
+          <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;color:#4f566b;font:600 14px Inter,sans-serif">Competitors</button>
+          <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;color:#4f566b;font:600 14px Inter,sans-serif">Voices and rules</button>
+        </div>
+
+        <sc-if value="{{showConflict}}" hint-placeholder-val="{{true}}">
+          <section class="card" style="padding:16px;border-color:#ffe099;background:#fffcf5">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h2 style="font:600 16px Montserrat,sans-serif;margin:0;color:#1a1f36">Conflict: airline QE budget cut</h2><span class="tag" style="background:#fff6e5;color:#945b00">Blocks 6 drafts</span></div>
+            <p style="font-size:14px;margin:8px 0 12px">Two values are in circulation. Pick one and state its baseline; the other is retired.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+              <button type="button" onClick="{{pickA}}" class="card" style="text-align:left;padding:12px;cursor:pointer;font-family:Inter,sans-serif;border-color:{{aBorder}}"><strong style="font-size:15px;color:#1a1f36">About 10%</strong><div class="muted" style="font-size:12px;margin-top:4px">Website case study title · crawled 15 Oct</div></button>
+              <button type="button" onClick="{{pickB}}" class="card" style="text-align:left;padding:12px;cursor:pointer;font-family:Inter,sans-serif;border-color:{{bBorder}}"><strong style="font-size:15px;color:#1a1f36">About 30%</strong><div class="muted" style="font-size:12px;margin-top:4px">Corp Deck V4 · Oct 2026</div></button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+              <label style="font-size:13px;font-weight:600;color:#1a1f36;flex:1 1 260px">Baseline<input type="text" placeholder="e.g. vs. annual QE budget before the engagement" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:14px;font-weight:400;padding:8px 10px;border:1px solid rgba(60,66,87,.2);border-radius:5px"></label>
+              <button type="button" onClick="{{resolve}}" class="btn" style="background:#505cfd;color:#fff;align-self:flex-end">Resolve and unblock drafts</button>
+            </div>
+          </section>
+        </sc-if>
+        <sc-if value="{{resolved}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="background:#eaf8f1;color:#156b42;border:1px solid #a3e3c4;border-radius:8px;padding:12px 16px;font-size:14px;font-weight:600">Resolved. 6 drafts sent back through guard check with the chosen value.</div>
+        </sc-if>
+
+        <div class="card" style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;min-width:1000px">
+            <thead><tr><th class="th">ID</th><th class="th">Result</th><th class="th">Offering</th><th class="th">Client and naming</th><th class="th">Source</th><th class="th">Expires</th><th class="th">Status</th><th class="th">Used in</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                <tr><td class="td" style="font-weight:600;color:#1a1f36">{{r.id}}</td><td class="td">{{r.result}}</td><td class="td"><span class="tag">{{r.off}}</span></td><td class="td">{{r.client}}<div class="muted" style="font-size:12px">{{r.naming}}</div></td><td class="td">{{r.src}}</td><td class="td">{{r.exp}}</td><td class="td"><span class="tag" style="background:{{r.sbg}};color:{{r.sfg}}">{{r.status}}</span></td><td class="td">{{r.used}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </main>
+      <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+        <dc-import name="AskPanel" context="Proof vault" question="Which offerings have no citable proof?" answer="A5 SNAP harness and B2 Move one KPI have no active proof items. B2 has two results (Workplace certifier lead conversion, DSO 60 to 45 days) but neither has a source document attached, so both are drafts. Outbound for A5 and B2 is blocked until they are verified." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const S = { Active: ['#eaf8f1', '#156b42'], Stale: ['#fff6e5', '#945b00'], Conflicted: ['#fdecec', '#b92525'], Draft: ['#f4f5f8', '#4f566b'] };
+    const r = (id, result, off, client, naming, src, exp, status, used) => ({ id, result, off, client, naming, src, exp, status, used, sbg: S[status][0], sfg: S[status][1] });
+    const pick = s.pick || '';
+    return {
+      askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
+      showConflict: !s.resolved, resolved: !!s.resolved,
+      aBorder: pick === 'a' ? '#505cfd' : 'rgba(60,66,87,.12)', bBorder: pick === 'b' ? '#505cfd' : 'rgba(60,66,87,.12)',
+      pickA: () => this.setState({ pick: 'a' }), pickB: () => this.setState({ pick: 'b' }), resolve: () => this.setState({ resolved: true }),
+      rows: [
+        r('PV-A4-01', '70% lower operating cost; production-ready in 6 weeks; 400+ apps', 'A4', 'Global workforce company', 'Anonymized: global workforce company', 'Case study PDF', 'Expired 20 Nov', 'Stale', '41 drafts, 3 posts'),
+        r('PV-A3-02', '4x QA productivity; under 2% defect leakage', 'A3', 'PropTech client', 'Named with approval', 'Case study + CTO email', 'Jun 2027', 'Active', '12 emails, 1 carousel'),
+        r('PV-A3-04', 'QE budget cut, about 10% or 30%', 'A3', 'Airline client', 'Anonymized: major North American airline', 'Website / Corp Deck V4', '-', 'Conflicted', 'Blocked: 6 drafts'),
+        r('PV-A3-05', '15 to 75 test cases per engineer per day', 'A3', 'Airline client', 'Anonymized', 'Delivery report', 'Mar 2027', 'Active', '4 emails'),
+        r('PV-A1-01', '35% lower cloud cost; 2x faster releases', 'A1', 'Logistics client', 'Anonymized: US moving platform', 'Case study', 'May 2027', 'Active', 'Not used yet'),
+        r('PV-B3-02', '2,341 tables to 410 governed entities; 50 min to 2 min queries', 'B3', 'Workplace certifier', 'Named with approval', 'Snowflake case study', 'Apr 2027', 'Active', 'Not used yet'),
+        r('PV-B2-01', '2x lead conversion in six months', 'B2', 'Workplace certifier (Catalyst)', 'Pending approval', 'None attached', '-', 'Draft', 'Cannot be cited')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

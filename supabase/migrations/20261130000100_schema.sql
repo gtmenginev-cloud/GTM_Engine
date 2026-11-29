@@ -380,7 +380,7 @@ create table public.research_answers (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index research_answers_uniq on public.research_answers(account_id, coalesce(campaign_id, '00000000-0000-0000-0000-000000000000'::uuid), question_key);
+alter table public.research_answers add constraint research_answers_uniq unique nulls not distinct (account_id, campaign_id, question_key);
 
 create table public.signals (
   id uuid primary key default gen_random_uuid(),
@@ -619,7 +619,7 @@ create table public.budgets (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index budgets_uniq on public.budgets(scope, provider, coalesce(campaign_id, '00000000-0000-0000-0000-000000000000'::uuid));
+alter table public.budgets add constraint budgets_uniq unique nulls not distinct (scope, provider, campaign_id);
 
 create table public.autonomy_settings (
   id uuid primary key default gen_random_uuid(),

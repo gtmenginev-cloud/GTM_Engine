@@ -23,6 +23,8 @@ export type PassRule = z.infer<typeof passRuleSchema>;
 export const questionSchema = z.object({
   key: z.string().regex(/^[a-z][a-z0-9_]*$/, 'snake_case key'),
   question: z.string().min(3),
+  /** Short column header for the research table (e.g. "Runs OutSystems?"). */
+  label: z.string().optional(),
   why: z.array(z.string()).default([]),
   answer_type: z.enum(['enum', 'text', 'number', 'money_usd', 'date', 'boolean']),
   enum_values: z.array(z.string()).optional(),

@@ -18,6 +18,7 @@ export const OUTSYSTEMS_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
   questions: [
     {
       key: 'runs_outsystems',
+      label: 'Runs OutSystems?',
       question: 'Does this company run OutSystems?',
       why: ['gate:icp_fit', 'personalization:layer3'],
       answer_type: 'enum',
@@ -36,6 +37,7 @@ export const OUTSYSTEMS_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'app_estate_size',
+      label: 'App estate',
       question: 'Approximately how many OutSystems apps or modules do they run?',
       why: ['personalization:layer2'],
       answer_type: 'text',
@@ -47,6 +49,7 @@ export const OUTSYSTEMS_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'licence_renewal',
+      label: 'Licence renewal clue',
       question: 'Is there a clue to when their OutSystems licence renews (date or season)?',
       why: ['personalization:layer3'],
       answer_type: 'text',
@@ -59,6 +62,7 @@ export const OUTSYSTEMS_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'revenue_public',
+      label: 'Revenue (public source)',
       question: 'What is their annual revenue, from a public source?',
       why: ['gate:icp_fit'],
       answer_type: 'money_usd',
@@ -75,6 +79,7 @@ export const OUTSYSTEMS_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'migration_intent',
+      label: 'Migration intent',
       question: 'Is there migration intent: hiring for Java, .NET or cloud-native, a new CTO in the last 90 days, or cloud announcements?',
       why: ['gate:why_now', 'personalization:layer3'],
       answer_type: 'enum',
@@ -104,6 +109,7 @@ export const OUTSYSTEMS_FINTECH_SUBCAMPAIGN_RECIPE: { questions: QuestionOverrid
   questions: [
     {
       key: 'payments_stack',
+      label: 'Payments stack',
       question: 'What payments or core banking stack do they mention?',
       why: ['personalization:layer2'],
       answer_type: 'text',
@@ -116,6 +122,7 @@ export const OUTSYSTEMS_FINTECH_SUBCAMPAIGN_RECIPE: { questions: QuestionOverrid
     },
     {
       key: 'compliance_pressure',
+      label: 'Compliance pressure',
       question: 'Is there visible compliance pressure (SOC 2, PCI DSS, state regulators, audits)?',
       why: ['personalization:layer2'],
       answer_type: 'enum',
@@ -142,6 +149,7 @@ export const AI_TESTING_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
   questions: [
     {
       key: 'release_cadence',
+      label: 'Release cadence',
       question: 'How often do they ship (release cadence)?',
       why: ['personalization:layer2'],
       answer_type: 'text',
@@ -153,6 +161,7 @@ export const AI_TESTING_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'qa_hiring',
+      label: 'QA hiring',
       question: 'What is their QA team size, and are they hiring SDET or QA roles?',
       why: ['gate:why_now', 'personalization:layer3'],
       answer_type: 'enum',
@@ -165,6 +174,7 @@ export const AI_TESTING_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'quality_pain',
+      label: 'Quality pain',
       question: 'Is there public quality pain (app store or G2 reviews mentioning bugs, outages)?',
       why: ['personalization:layer3'],
       answer_type: 'enum',
@@ -177,6 +187,7 @@ export const AI_TESTING_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'test_tooling',
+      label: 'Test tooling',
       question: 'What test tooling do they use (Selenium, Robot Framework, Cypress, manual)?',
       why: ['personalization:layer2'],
       answer_type: 'text',
@@ -188,6 +199,7 @@ export const AI_TESTING_OFFER_RECIPE: { questions: QuestionOverride[]; overrides
     },
     {
       key: 'regulated_industry',
+      label: 'Regulated?',
       question: 'Are they in a regulated industry (FinTech, healthcare, credit unions)?',
       why: ['gate:icp_fit'],
       answer_type: 'boolean',
@@ -205,6 +217,7 @@ export const AI_TESTING_CU_SUBCAMPAIGN_RECIPE: { questions: QuestionOverride[]; 
   questions: [
     {
       key: 'digital_banking_platform',
+      label: 'Banking platform',
       question: 'Which digital banking platform do they use?',
       why: ['personalization:layer2'],
       answer_type: 'text',
@@ -216,6 +229,7 @@ export const AI_TESTING_CU_SUBCAMPAIGN_RECIPE: { questions: QuestionOverride[]; 
     },
     {
       key: 'recent_app_releases',
+      label: 'Recent releases',
       question: 'What recent app releases have they made and how are they rated?',
       why: ['personalization:layer3'],
       answer_type: 'text',

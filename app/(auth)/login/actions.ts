@@ -1,7 +1,9 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/db/server';
+import { supabasePublishableKey, supabaseUrl } from '@/lib/db/public-env';
 import { serverEnv } from '@/lib/env';
 import { isAllowedEmail } from '@/lib/auth/roles';
 
@@ -10,13 +12,36 @@ function safeNext(next: FormDataEntryValue | null) {
   return n.startsWith('/') && !n.startsWith('//') ? n : '/home';
 }
 
+/** The address the app is served from (Vercel, Codespaces), so OAuth returns here even if NEXT_PUBLIC_APP_URL is stale. */
+async function origin() {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  if (!host) return serverEnv.appUrl();
+  const proto = h.get('x-forwarded-proto') ?? (/^(localhost|127\.0\.0\.1)/.test(host) ? 'http' : 'https');
+  return `${proto}://${host}`;
+}
+
+/** Supabase answers a disabled provider with a raw 400 page; check first and explain instead. */
+async function googleEnabled(): Promise<boolean | null> {
+  try {
+    const r = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabasePublishableKey }, cache: 'no-store' });
+    if (!r.ok) return null;
+    return Boolean(((await r.json()) as { external?: { google?: boolean } }).external?.google);
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithGoogle(formData: FormData) {
-  const supabase = await createClient();
   const next = safeNext(formData.get('next'));
+  if ((await googleEnabled()) === false) {
+    redirect(`/login?error=${encodeURIComponent('Google sign-in is not enabled in Supabase yet. In the Supabase dashboard: Authentication › Sign In / Providers › Google › enable it with the Google OAuth client ID and secret.')}`);
+  }
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${serverEnv.appUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
       // Google shows only accounts on this Workspace domain. Not a security control; the callback and DB trigger are.
       queryParams: { hd: serverEnv.allowedEmailDomain(), prompt: 'select_account' },
     },

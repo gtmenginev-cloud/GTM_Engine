@@ -93,7 +93,7 @@ a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
 
         <sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
           <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;max-width:760px">
-            <div class="muted">Concierge chat · Corvel Health CTO · 26 Nov · booked a call</div>
+            <div class="muted">Concierge chat · Corbin Health CTO · 26 Nov · booked a call</div>
             <div style="align-self:flex-end;max-width:80%;background:#505cfd;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px">How do you handle 120 OutSystems modules without breaking existing integrations?</div>
             <div style="max-width:85%;background:#f4f5f8;padding:10px 12px;border-radius:10px;font-size:14px;line-height:21px">We start by recovering what each module does from the code, then rebuild against those specs with parity tests, so each integration is checked before cutover. A similar estate of 400+ apps went to production in 6 weeks. Want to talk it through with a solution architect?</div>
             <div style="align-self:flex-end;max-width:80%;background:#505cfd;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px">What would it cost roughly?</div>
@@ -123,7 +123,7 @@ class Component extends DCLogic {
       tabs: [mk('overview', 'Overview'), mk('leads', 'Leads inbox · 3'), mk('ai', 'AI visibility'), mk('pages', 'Pages and SEO'), mk('chat', 'Concierge'), mk('visitors', 'Visitors')],
       isLeads: tab === 'leads', isAi: tab === 'ai', isPages: tab === 'pages', isOverview: tab === 'overview' || tab === 'visitors', isChat: tab === 'chat',
       leads: [
-        lead('CTO', 'Corvel Health · 380 people', 'Concierge', 'Asked about 120 OutSystems modules', '82', 'Need, Timeline', '40 min', 'Rohan (offering owner)', false),
+        lead('CTO', 'Corbin Health · 380 people', 'Concierge', 'Asked about 120 OutSystems modules', '82', 'Need, Timeline', '40 min', 'Rohan (offering owner)', false),
         lead('Head of Engineering', 'Quarry Insurance · 190 people', 'Form', 'OutSystems migration page', '74', 'Need', '2 h', 'Mauli to qualify', false),
         lead('Founder', 'Pixelcraft Studio · 12 people', 'Clutch', 'Asked for a website build', '18', 'Too small (anti-ICP)', '9 h', 'Polite decline drafted', true)
       ],

@@ -49,7 +49,7 @@ a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
         </div>
       </main>
       <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
-        <dc-import name="AskPanel" context="Deals" question="Which deals are at risk this week?" answer="Vantage Freight: proposal sent 16 days ago, no reply, only the VP Engineering engaged. Draft a note to their CFO. Corvel Health: still in Discovery without a timeline; the Concierge chat suggests renewal pressure, so ask about it on the next call." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+        <dc-import name="AskPanel" context="Deals" question="Which deals are at risk this week?" answer="Vantage Freight: proposal sent 16 days ago, no reply, only the VP Engineering engaged. Draft a note to their CFO. Corbin Health: still in Discovery without a timeline; the Concierge chat suggests renewal pressure, so ask about it on the next call." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
       </sc-if>
     </div>
   </div>
@@ -64,7 +64,7 @@ class Component extends DCLogic {
       askOpen: !!s.askOpen, toggleAsk: () => this.setState({ askOpen: !s.askOpen }),
       cols: [
         { name: 'Qualified meeting', sum: '$45k', cards: [k('FinEdge Corp', '$45k', 'A4', 'Referral', 'Meeting today', 'Rohan')] },
-        { name: 'Discovery', sum: '$75k', cards: [k('Corvel Health', '$40k', 'B3', 'Inbound', 'BANTT: timeline missing', 'Priya', true), k('Northgate Logistics', '$35k', 'A4', 'Partner (Partner A)', 'Active', 'Rohan')] },
+        { name: 'Discovery', sum: '$75k', cards: [k('Corbin Health', '$40k', 'B3', 'Inbound', 'BANTT: timeline missing', 'Priya', true), k('Northgate Logistics', '$35k', 'A4', 'Partner (Partner A)', 'Active', 'Rohan')] },
         { name: 'Scoping', sum: '$60k', cards: [k('Meridian Credit Union', '$60k', 'A3', 'Referral', 'Budget owner unknown', 'Rohan', true)] },
         { name: 'Proposal sent', sum: '$115k', cards: [k('Vantage Freight', '$85k', 'A4', 'Outbound', 'Quiet 16 days, one contact', 'Rohan', true), k('Brightline PropTech', '$30k', 'A3', 'Outbound', 'Recap drafted', 'Priya')] },
         { name: 'Negotiation', sum: '$60k', cards: [k('Larchmont Bank', '$60k', 'A3', 'Champion', 'Legal review', 'Rohan')] },

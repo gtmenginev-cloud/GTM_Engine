@@ -112,7 +112,7 @@ a{color:#505cfd;text-decoration:none}a:hover{color:#3b46d1}
         </sc-if>
       </main>
       <sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
-        <dc-import name="AskPanel" context="OutSystems Exit · wave 3" question="Why did Corvel Health fail research?" answer="Revenue could not be confirmed from a public source. Apollo lists $210M, but the recipe does not accept Apollo revenue on its own. Their latest annual report is not public. You can override with a source, or leave it out." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
+        <dc-import name="AskPanel" context="OutSystems Exit · wave 3" question="Why did Corbin Health fail research?" answer="Revenue could not be confirmed from a public source. Apollo lists $210M, but the recipe does not accept Apollo revenue on its own. Their latest annual report is not public. You can override with a source, or leave it out." on-close="{{toggleAsk}}" hint-size="380px,100%"></dc-import>
       </sc-if>
     </div>
   </div>
@@ -136,7 +136,7 @@ class Component extends DCLogic {
         row('FinEdge Corp', 'FinTech · 220 people', [['Confirmed', '4 job posts · 94'], ['~60 apps', 'Job post text · 70'], ['Renews March', 'VP Eng reply · 90'], ['$180M', 'Press release · 85'], ['Hiring Java team', 'Job posts · 94']], 'QA Lead', 'Warm'),
         row('Halcyon Payments', 'FinTech · 310 people', [['Confirmed', 'TheirStack + jobs · 90'], ['Unknown', 'No source found', true], ['None found', '-'], ['$140M', 'Funding news · 80'], ['3 migration roles', 'Job posts · 90']], 'None', 'Pass'),
         row('Northgate Logistics', 'Logistics · 410 people', [['Likely', 'Developer profiles · 72'], ['~25 apps', 'Case study · 65', true], ['None found', '-'], ['$260M', 'Annual report · 90'], ['New CTO, 40 days', 'LinkedIn · 85']], 'Partner: Partner A', 'Review'),
-        row('Corvel Health', 'Healthcare · 380 people', [['Confirmed', 'OutSystems case study · 95'], ['~120 modules', 'Case study · 80'], ['None found', '-'], ['Unconfirmed', 'Apollo only', true], ['Visited our page 3x', 'Site visits · 99']], 'None', 'Fail'),
+        row('Corbin Health', 'Healthcare · 380 people', [['Confirmed', 'OutSystems case study · 95'], ['~120 modules', 'Case study · 80'], ['None found', '-'], ['Unconfirmed', 'Apollo only', true], ['Visited our page 3x', 'Site visits · 99']], 'None', 'Fail'),
         row('Vantage Freight', 'Logistics · 260 people', [['Confirmed', 'Job posts · 88'], ['~40 apps', 'Job post text · 60', true], ['Budget cycle Jan', 'Earnings call · 70'], ['$95M', 'Press · 80'], ['Cloud move announced', 'Press · 85']], 'None', 'Pass'),
         row('Brightline PropTech', 'PropTech · 150 people', [['Likely', 'Developer profiles · 68', true], ['Unknown', 'No source found', true], ['None found', '-'], ['$60M', 'Funding news · 75'], ['None found', '-']], 'None', 'Review')
       ],

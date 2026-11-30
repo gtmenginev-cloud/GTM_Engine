@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { EmailChat } from '@/components/mail/EmailChat';
-import { can } from '@/lib/auth/roles';
 import { AskPanel, type AskContent } from './AskPanel';
 import { Sidebar, type CreditsSummary, type SidebarCounts } from './Sidebar';
 import { TopBar, type ShellUser } from './TopBar';
@@ -28,6 +27,7 @@ export function Shell({
   sentToday,
   counts,
   credits,
+  emailChat,
   children,
 }: {
   user: ShellUser;
@@ -37,6 +37,8 @@ export function Shell({
   sentToday: number;
   counts: SidebarCounts;
   credits: CreditsSummary | null;
+  /** Email chat is on (EMAIL_CHAT_ENABLED) and this user can operate. The server actions check again. */
+  emailChat: boolean;
   children: ReactNode;
 }) {
   // One side panel at a time: Ask or Email chat.
@@ -50,7 +52,7 @@ export function Shell({
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
         <Sidebar home={home} counts={counts} credits={credits} />
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} onEmail={can.operate(user.roles) ? toggleMail : undefined} />
+          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} onEmail={emailChat ? toggleMail : undefined} />
           {killSwitch && (
             <div role="alert" className="killbar">
               <strong>Kill switch is on.</strong> No email leaves and background jobs are paused. Messages already sent cannot be recalled.

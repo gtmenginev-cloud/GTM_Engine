@@ -46,6 +46,7 @@ Add a row for every small decision you make. Ask the team before changing anythi
 | D40 | KPI meeting and qualified outcome | Decided (small) | A meeting activity on a contacted account = `kpi.meeting`; a new deal (stage Qualified meeting, SQL) on it = `kpi.qualified_outcome` (DB triggers) | 29 Nov |
 | D41 | Eval 15 | Decided (small) | Calls the real Gemini model; without `GEMINI_API_KEY` it is reported SKIPPED, never PASS | 29 Nov |
 | D42 | Static screens | Decided (small) | Content, Seller and Leadership Homes and the Inbound, Content Studio and Referrals engines are static mockups with a visible "Static mockup (roadmap)" notice; possibly-real names from the mockups were replaced with fictional ones. **30 Nov:** they are clickable. The export crawls every state of each mockup (tabs, opened cards) and the screen switches between them; actions the design does not implement (New brief, Log a referral, Nudge, ...) show a "roadmap, not built yet" notice | 29 Nov |
+| D43 | Email chat | Decided (small) | `/mail` reads the test sender mailbox, only messages with the Gmail label `GMAIL_CHAT_LABEL` (default `gtm-test`), because only synthetic data may go to the Gemini free tier. Polls Gmail every 30 s while visible; Gemini is called only when a question is asked. Read only, no model tools, `can.operate` roles, nothing stored | 1 Dec |
 
 ## Open questions
 - Written confirmation from organisers: pre-built code allowed; can a non-participant (Omkar) contribute code?

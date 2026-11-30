@@ -19,6 +19,7 @@ export function Sidebar({ home, counts, credits }: { home: string; counts: Sideb
       items: [
         { label: 'Home', href: home, match: (x) => x.startsWith('/home') },
         { label: 'Inbox', href: routes.inbox, match: (x) => x.startsWith('/inbox'), badge: counts.inbox },
+        { label: 'Email chat', href: routes.emailChat, match: (x) => x.startsWith('/mail') },
       ],
     },
     {

@@ -38,8 +38,13 @@ export const can = {
   isMember: (roles: readonly Role[]) => roles.some((r) => r !== 'contributor'),
 };
 
-export function isAllowedEmail(email: string | null | undefined, domain: string): boolean {
+/** Splits a comma-separated allowed-domain setting ("indexnine.com,gmail.com"). */
+export function parseDomains(domains: string): string[] {
+  return domains.split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
+}
+
+export function isAllowedEmail(email: string | null | undefined, domains: string): boolean {
   if (!email) return false;
   const at = email.lastIndexOf('@');
-  return at > 0 && email.slice(at + 1).toLowerCase() === domain.toLowerCase();
+  return at > 0 && parseDomains(domains).includes(email.slice(at + 1).toLowerCase());
 }

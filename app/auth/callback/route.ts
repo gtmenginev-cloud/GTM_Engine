@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/db/server';
 import { serverEnv } from '@/lib/env';
-import { isAllowedEmail } from '@/lib/auth/roles';
+import { isAllowedEmail, parseDomains } from '@/lib/auth/roles';
 
 /** OAuth callback. Exchanges the code, then rejects any email outside the allowed domain (server-side). */
 export async function GET(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   const domain = serverEnv.allowedEmailDomain();
   if (!isAllowedEmail(data.user?.email, domain)) {
     await supabase.auth.signOut();
-    return fail(`Sign-in is limited to @${domain} accounts.`);
+    return fail(`Sign-in is limited to ${parseDomains(domain).map((d) => '@' + d).join(', ')} accounts.`);
   }
   return NextResponse.redirect(new URL(next, url.origin));
 }

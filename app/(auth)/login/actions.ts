@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/db/server';
 import { supabasePublishableKey, supabaseUrl } from '@/lib/db/public-env';
 import { serverEnv } from '@/lib/env';
-import { isAllowedEmail } from '@/lib/auth/roles';
+import { isAllowedEmail, parseDomains } from '@/lib/auth/roles';
 
 function safeNext(next: FormDataEntryValue | null) {
   const n = typeof next === 'string' ? next : '';
@@ -37,14 +37,15 @@ export async function signInWithGoogle(formData: FormData) {
   if ((await googleEnabled()) === false) {
     redirect(`/login?error=${encodeURIComponent('Google sign-in is not enabled in Supabase yet. In the Supabase dashboard: Authentication › Sign In / Providers › Google › enable it with the Google OAuth client ID and secret.')}`);
   }
+  const domains = parseDomains(serverEnv.allowedEmailDomain());
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
       // Google shows only accounts on this Workspace domain. Not a security control; the callback and DB trigger are.
-      // Skipped for public email domains (gmail.com is allowed only for testing).
-      queryParams: /^(gmail|googlemail)\.com$/.test(serverEnv.allowedEmailDomain()) ? { prompt: 'select_account' } : { hd: serverEnv.allowedEmailDomain(), prompt: 'select_account' },
+      // Only sent when exactly one Workspace domain is allowed; skipped when gmail.com (or several domains) are allowed.
+      queryParams: domains.length === 1 && !/^(gmail|googlemail)\.com$/.test(domains[0]) ? { hd: domains[0], prompt: 'select_account' } : { prompt: 'select_account' },
     },
   });
   if (error || !data.url) redirect(`/login?error=${encodeURIComponent(error?.message ?? 'Could not start Google sign-in')}`);

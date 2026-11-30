@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { Logo } from '@/components/shell/Logo';
 import { getCurrentUser } from '@/lib/auth/session';
 import { serverEnv } from '@/lib/env';
+import { parseDomains } from '@/lib/auth/roles';
 import { signInWithDevPassword, signInWithGoogle } from './actions';
 
 export const metadata = { title: 'Sign in · GTM Engine' };
@@ -13,7 +14,8 @@ export default async function LoginPage(props: PageProps<'/login'>) {
   const error = typeof sp.error === 'string' ? sp.error : null;
   const next = typeof sp.next === 'string' ? sp.next : '/home';
   if (await getCurrentUser()) redirect('/home');
-  const domain = serverEnv.allowedEmailDomain();
+  const domains = parseDomains(serverEnv.allowedEmailDomain());
+  const domain = domains[0];
 
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
@@ -25,7 +27,7 @@ export default async function LoginPage(props: PageProps<'/login'>) {
             <div className="muted-sm">Indexnine</div>
           </div>
         </div>
-        <p className="muted" style={{ margin: 0 }}>Sign in with your @{domain} Google account.</p>
+        <p className="muted" style={{ margin: 0 }}>Sign in with your {domains.map((d) => '@' + d).join(' or ')} Google account.</p>
         {error && (
           <div role="alert" className="tag tag--danger" style={{ whiteSpace: 'normal', padding: '8px 10px', lineHeight: '18px' }}>
             {error}

@@ -53,7 +53,7 @@ npx supabase db push              # applies supabase/migrations
 psql "$DB_URL" -f supabase/seed.sql   # MOCK synthetic seed (never scripts/dev-users.sql)
 ```
 
-Google provider: in the Supabase dashboard enable Google with an OAuth client from Google Cloud; add `https://<app>/auth/callback` to the redirect URLs. Sign-in is limited to `ALLOWED_EMAIL_DOMAIN` (default `indexnine.com`). New users have no role until an admin runs `npm run grant-role -- <email> <role>`.
+Google provider: in the Supabase dashboard enable Google with an OAuth client from Google Cloud; add `https://<app>/auth/callback` to the redirect URLs. Sign-in is limited to `ALLOWED_EMAIL_DOMAIN`, a comma-separated list (default `indexnine.com,gmail.com`); keep it in sync with `system_state.allowed_email_domain`, which the sign-up trigger reads. New users have no role until an admin runs `npm run grant-role -- <email> <role>`.
 
 ## Seed data (MOCK)
 

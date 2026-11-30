@@ -16,7 +16,8 @@ export const serverEnv = {
   supabaseUrl: () => req('NEXT_PUBLIC_SUPABASE_URL'),
   supabasePublishableKey: () => req('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
   supabaseSecretKey: () => req('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY'),
-  allowedEmailDomain: () => (process.env.ALLOWED_EMAIL_DOMAIN || 'indexnine.com').toLowerCase(),
+  /** Comma-separated list, e.g. "indexnine.com,gmail.com". Must match system_state.allowed_email_domain (DB trigger). */
+  allowedEmailDomain: () => (process.env.ALLOWED_EMAIL_DOMAIN || 'indexnine.com,gmail.com').toLowerCase(),
   appUrl: () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   devLogin: () => process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production',
 };

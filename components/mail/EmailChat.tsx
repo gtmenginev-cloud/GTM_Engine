@@ -8,6 +8,22 @@ import '@/components/shell/AskPanel.css';
 import './EmailChat.css';
 
 const REFRESH_MS = 30_000;
+/**
+ * Ids already sent for an automatic summary, shared by every tab of this browser and kept across reopening the panel,
+ * so the same mail is summarised once, not once per tab or per open (DECISIONS D43). Ask "summarise" to repeat one.
+ */
+const SEEN_KEY = 'gtm.emailChat.summarised';
+const SEEN_MAX = 200;
+function claimUnsummarised(ids: string[]): string[] {
+  try {
+    const seen: string[] = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    const fresh = ids.filter((id) => !seen.includes(id));
+    if (fresh.length) localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, ...fresh].slice(-SEEN_MAX)));
+    return fresh;
+  } catch {
+    return []; // storage blocked or corrupt: skip automatic summaries rather than risk repeated model calls
+  }
+}
 type Turn = { id: number; question: string; answer?: string; used?: { id: string; subject: string }[]; error?: string };
 
 /** Side panel: lists labelled test mail, summarises new arrivals and answers questions. Polls only while open. */
@@ -19,9 +35,8 @@ export function EmailChat({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [pending, setPending] = useState(false);
   const loading = useRef(false);
-  /** One model call at a time; ids already sent for a summary are not summarised again while the panel is open. */
+  /** One model call at a time in this panel. */
   const busy = useRef(false);
-  const summarised = useRef(new Set<string>());
   const nextTurn = useRef(0);
 
   useEffect(() => {
@@ -71,12 +86,11 @@ export function EmailChat({ onClose }: { onClose: () => void }) {
     }
   };
 
-  // Summarise mail the panel has not summarised yet. Runs again after a question finishes, so nothing is skipped.
+  // Summarise mail no tab has summarised yet. Runs again after a question finishes, so nothing is skipped.
   useEffect(() => {
-    if (pending || busy.current || !mails) return;
-    const fresh = mails.filter((m) => !summarised.current.has(m.id)).map((m) => m.id);
+    if (pending || busy.current || !mails?.length) return;
+    const fresh = claimUnsummarised(mails.map((m) => m.id));
     if (!fresh.length) return;
-    fresh.forEach((id) => summarised.current.add(id));
     void send(SUMMARY_QUESTION, fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mails, pending]);

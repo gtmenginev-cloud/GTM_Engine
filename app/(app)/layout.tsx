@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth/session';
 import { can, homeForRoles } from '@/lib/auth/roles';
 import { createClient } from '@/lib/db/server';
 import { getMonthlySpend } from '@/lib/budget/summary';
+import { serverEnv } from '@/lib/env';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       sentToday={sent.count ?? 0}
       counts={{ inbox: inbox.count ?? 0, brainAlerts: brain.count ?? 0 }}
       credits={credits}
+      emailChat={serverEnv.emailChat() && can.operate(user.roles)}
     >
       {children}
     </Shell>

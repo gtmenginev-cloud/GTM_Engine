@@ -22,4 +22,9 @@ export const serverEnv = {
   devLogin: () => process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production',
   /** Email + password sign-in on any environment (shared demo accounts, DECISIONS D21). Temporary: open access for review. */
   passwordLogin: () => process.env.PASSWORD_LOGIN === 'true' || (process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production'),
+  /**
+   * Email chat (DECISIONS D43): off unless EMAIL_CHAT_ENABLED=true, and always off while the shared demo accounts
+   * (PASSWORD_LOGIN=true) are on, because anyone with that shared password would read the test mailbox and spend Gemini quota.
+   */
+  emailChat: () => process.env.EMAIL_CHAT_ENABLED === 'true' && process.env.PASSWORD_LOGIN !== 'true',
 };

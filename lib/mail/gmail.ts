@@ -10,7 +10,7 @@ import type { IncomingMail, MailProvider, OutgoingMail, SentMail } from './types
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 let cached: { token: string; exp: number } | null = null;
 
-async function accessToken() {
+export async function gmailAccessToken() {
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
   const { GOOGLE_OAUTH_CLIENT_ID: id, GOOGLE_OAUTH_CLIENT_SECRET: secret, GMAIL_REFRESH_TOKEN: refresh } = process.env;
   if (!id || !secret || !refresh) throw new Error('Gmail is not configured: set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and GMAIL_REFRESH_TOKEN (npm run gmail:auth).');
@@ -25,12 +25,12 @@ async function accessToken() {
   return cached.token;
 }
 
-type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] };
-function plainText(p: Part | undefined): string {
+export type GmailPart = { mimeType?: string; body?: { data?: string }; parts?: GmailPart[]; headers?: { name: string; value: string }[] };
+export function gmailPlainText(p: GmailPart | undefined): string {
   if (!p) return '';
   if (p.mimeType === 'text/plain' && p.body?.data) return fromBase64url(p.body.data);
   for (const c of p.parts ?? []) {
-    const t = plainText(c);
+    const t = gmailPlainText(c);
     if (t) return t;
   }
   return p.body?.data ? fromBase64url(p.body.data).replace(/<[^>]+>/g, ' ') : '';
@@ -40,7 +40,7 @@ export class GmailProvider implements MailProvider {
   readonly name = 'gmail' as const;
 
   async send(m: OutgoingMail): Promise<SentMail> {
-    const token = await accessToken();
+    const token = await gmailAccessToken();
     const res = await fetch(`${API}/messages/send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -53,14 +53,14 @@ export class GmailProvider implements MailProvider {
 
   async fetchReplies(sent: { threadId: string | null; ourAddress: string }): Promise<IncomingMail[]> {
     if (!sent.threadId) return [];
-    const token = await accessToken();
+    const token = await gmailAccessToken();
     const res = await fetch(`${API}/threads/${sent.threadId}?format=full`, { headers: { Authorization: `Bearer ${token}` } });
-    const j = (await res.json()) as { messages?: { id: string; internalDate?: string; payload?: Part }[]; error?: { message?: string } };
+    const j = (await res.json()) as { messages?: { id: string; internalDate?: string; payload?: GmailPart }[]; error?: { message?: string } };
     if (!res.ok) throw new Error(`Gmail thread fetch failed: ${j.error?.message ?? res.status}`);
     return (j.messages ?? [])
       .map((msg) => {
         const h = (n: string) => msg.payload?.headers?.find((x) => x.name.toLowerCase() === n)?.value ?? '';
-        return { providerMessageId: msg.id, from: h('from'), subject: h('subject'), receivedAt: new Date(Number(msg.internalDate ?? Date.now())).toISOString(), text: stripQuoted(plainText(msg.payload)) };
+        return { providerMessageId: msg.id, from: h('from'), subject: h('subject'), receivedAt: new Date(Number(msg.internalDate ?? Date.now())).toISOString(), text: stripQuoted(gmailPlainText(msg.payload)) };
       })
       .filter((x) => !x.from.toLowerCase().includes(sent.ourAddress.toLowerCase()));
   }

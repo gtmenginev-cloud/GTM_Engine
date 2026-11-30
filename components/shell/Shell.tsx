@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { EmailChat } from '@/components/mail/EmailChat';
+import { can } from '@/lib/auth/roles';
 import { AskPanel, type AskContent } from './AskPanel';
 import { Sidebar, type CreditsSummary, type SidebarCounts } from './Sidebar';
 import { TopBar, type ShellUser } from './TopBar';
@@ -37,16 +39,18 @@ export function Shell({
   credits: CreditsSummary | null;
   children: ReactNode;
 }) {
-  const [askOpen, setAskOpen] = useState(false);
+  // One side panel at a time: Ask or Email chat.
+  const [panel, setPanel] = useState<'ask' | 'mail' | null>(null);
   const [ask, setAsk] = useState<AskContent | null>(null);
-  const toggleAsk = useCallback(() => setAskOpen((o) => !o), []);
+  const toggleAsk = useCallback(() => setPanel((p) => (p === 'ask' ? null : 'ask')), []);
+  const toggleMail = useCallback(() => setPanel((p) => (p === 'mail' ? null : 'mail')), []);
 
   return (
     <ShellContext.Provider value={{ toggleAsk, setAsk }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
         <Sidebar home={home} counts={counts} credits={credits} />
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} />
+          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} onEmail={can.operate(user.roles) ? toggleMail : undefined} />
           {killSwitch && (
             <div role="alert" className="killbar">
               <strong>Kill switch is on.</strong> No email leaves and background jobs are paused. Messages already sent cannot be recalled.
@@ -54,7 +58,8 @@ export function Shell({
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', flex: 1, minHeight: 0, alignItems: 'flex-start' }}>
             {children}
-            {askOpen && <AskPanel content={ask ?? DEFAULT_ASK} onClose={toggleAsk} />}
+            {panel === 'ask' && <AskPanel content={ask ?? DEFAULT_ASK} onClose={toggleAsk} />}
+            {panel === 'mail' && <EmailChat onClose={toggleMail} />}
           </div>
         </div>
       </div>

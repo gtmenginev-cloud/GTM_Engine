@@ -15,6 +15,7 @@
     "db:dev-users": "scripts/psql-local.sh -q < scripts/dev-users.sql",
     "test:rls": "scripts/psql-local.sh -q < tests/rls.test.sql 2>&1 | grep -E \"PASS|FAIL|ERROR\"",
     "grant-role": "tsx scripts/grant-role.ts",
+    "demo:users": "tsx scripts/demo/create-demo-users.ts",
     "test:unit": "tsx --conditions=react-server --test tests/unit/*.test.ts",
     "test:integration": "tsx --conditions=react-server --test --test-concurrency=1 tests/integration/*.test.ts",
     "gmail:auth": "tsx scripts/gmail-auth.ts",

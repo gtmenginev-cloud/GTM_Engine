@@ -12,8 +12,8 @@ const page = await browser.newPage();
 async function login(email: string) {
   await page.context().clearCookies();
   await page.goto(`${base}/login`);
-  await page.locator('summary').click();
-  await page.selectOption('select[name=email]', email);
+  await page.fill('input[name=email]', email);
+  await page.fill('input[name=password]', 'devpassword');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(/\/home\//);
 }

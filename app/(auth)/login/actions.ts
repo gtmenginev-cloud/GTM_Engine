@@ -52,10 +52,10 @@ export async function signInWithGoogle(formData: FormData) {
   redirect(data.url);
 }
 
-/** LOCAL DEVELOPMENT ONLY (DECISIONS D21): password sign-in for the synthetic users in scripts/dev-users.sql. */
-export async function signInWithDevPassword(formData: FormData) {
-  if (!serverEnv.devLogin()) redirect('/login?error=Developer%20sign-in%20is%20disabled');
-  const email = String(formData.get('email') ?? '');
+/** Email + password sign-in (DECISIONS D21): local dev users, or the shared demo accounts when PASSWORD_LOGIN=true. */
+export async function signInWithPassword(formData: FormData) {
+  if (!serverEnv.passwordLogin()) redirect('/login?error=Password%20sign-in%20is%20disabled');
+  const email = String(formData.get('email') ?? '').trim();
   if (!isAllowedEmail(email, serverEnv.allowedEmailDomain())) redirect('/login?error=Sign-in%20is%20limited%20to%20your%20company%20domain');
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: String(formData.get('password') ?? '') });

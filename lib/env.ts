@@ -20,4 +20,6 @@ export const serverEnv = {
   allowedEmailDomain: () => (process.env.ALLOWED_EMAIL_DOMAIN || 'indexnine.com,gmail.com').toLowerCase(),
   appUrl: () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   devLogin: () => process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production',
+  /** Email + password sign-in on any environment (shared demo accounts, DECISIONS D21). Temporary: open access for review. */
+  passwordLogin: () => process.env.PASSWORD_LOGIN === 'true' || (process.env.NEXT_PUBLIC_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production'),
 };

@@ -34,8 +34,8 @@ check(r.status === 'passed', `MOCK research run passed (${r.status} ${r.reason ?
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 const page = await browser.newPage();
 await page.goto(`${base}/login`);
-await page.locator('summary').click();
-await page.selectOption('select[name=email]', 'dev.campaigns@indexnine.com');
+await page.fill('input[name=email]', 'dev.campaigns@indexnine.com');
+await page.fill('input[name=password]', 'devpassword');
 await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForURL(/\/home\//);
 

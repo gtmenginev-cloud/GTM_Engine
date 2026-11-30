@@ -37,7 +37,7 @@ export function Shell({
   sentToday: number;
   counts: SidebarCounts;
   credits: CreditsSummary | null;
-  /** Email chat is on (EMAIL_CHAT_ENABLED) and this user can operate. The server actions check again. */
+  /** Email chat is on for this account (EMAIL_CHAT_ENABLED, EMAIL_CHAT_USERS) and it can operate. The server actions check again. */
   emailChat: boolean;
   children: ReactNode;
 }) {

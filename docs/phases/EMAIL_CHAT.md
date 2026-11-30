@@ -8,7 +8,8 @@ while the tab is visible, summarises newly seen mail and answers questions about
   emails only: Gemini free tier data may be used to improve Google products (CLAUDE.md). The code cannot tell
   whether a labelled email is synthetic; the person applying the label decides.
 - Read only: the page has no send, change or delete path. The model gets no tools.
-- Members who can operate only (`can.operate`), and only with `EMAIL_CHAT_ENABLED=true` and `PASSWORD_LOGIN` not `true`.
+- Members who can operate only (`can.operate`), and only with `EMAIL_CHAT_ENABLED=true`. If `EMAIL_CHAT_USERS` lists emails,
+  only those accounts; without a list it is off while `PASSWORD_LOGIN=true` (shared demo accounts).
   Gemini calls pass the budget check. Each new email is summarised once per browser (localStorage), not per tab or reopen.
 - Email text is not stored in the database.
 

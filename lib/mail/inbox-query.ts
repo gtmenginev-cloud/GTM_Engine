@@ -2,6 +2,21 @@
 export type InboxMail = { id: string; from: string; subject: string; receivedAt: string; text: string };
 
 export const DEFAULT_CHAT_LABEL = 'gtm-test';
+
+type ChatEnv = Record<string, string | undefined>; // EMAIL_CHAT_ENABLED, EMAIL_CHAT_USERS, PASSWORD_LOGIN
+/**
+ * Who may use the email chat (DECISIONS D43). Off unless EMAIL_CHAT_ENABLED=true. With EMAIL_CHAT_USERS set
+ * (comma-separated emails), only those accounts. Without a list, off while the shared demo accounts are on
+ * (PASSWORD_LOGIN=true): anyone with that shared password would otherwise read the test mailbox and spend quota.
+ * The caller still checks the operate role.
+ */
+export function emailChatAllowed(env: ChatEnv, email: string | null | undefined) {
+  if (env.EMAIL_CHAT_ENABLED !== 'true') return false;
+  const users = (env.EMAIL_CHAT_USERS ?? '').split(',').map((u) => u.trim().toLowerCase()).filter(Boolean);
+  if (users.length) return !!email && users.includes(email.trim().toLowerCase());
+  return env.PASSWORD_LOGIN !== 'true';
+}
+
 export const MAX_MAILS = 10;
 export const MAX_CHARS_PER_MAIL = 2000;
 

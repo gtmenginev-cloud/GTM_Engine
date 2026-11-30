@@ -31,8 +31,9 @@
   function renderComponent(name, props, out) {
     const c = load(name);
     if (c.helmet && !headDone.has(name)) { headDone.add(name); for (const n of [...c.helmet.childNodes]) document.head.appendChild(document.importNode(n, true)); }
-    const inst = c.Comp ? (c.inst && c.instProps === JSON.stringify(Object.keys(props)) ? c.inst : new c.Comp(props)) : null;
-    if (inst) { inst.props = props; c.inst = c.inst || inst; }
+    // One instance per mockup file, kept across re-renders so setState survives (tabs, opened cards).
+    const inst = c.Comp ? (c.inst || (c.inst = new c.Comp(props))) : null;
+    if (inst) inst.props = props;
     const vals = inst ? inst.renderVals() : {};
     const scope = Object.assign({}, props, vals);
     for (const n of c.xdc.childNodes) renderNode(n, scope, out);

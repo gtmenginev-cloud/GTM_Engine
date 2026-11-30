@@ -3,6 +3,9 @@
  * components/static/screens.ts. Run: npx tsx scripts/design/export-static.ts
  * Renders each mockup in headless Chromium with scripts/design/dc-render.js, takes the <main> content, scopes the
  * mockup's CSS under .dc, rewrites links to app routes and replaces names with lib/demo/names.ts.
+ * Interactive mockups (tabs, cards that open a draft) are crawled: every button in <main> is clicked from every
+ * reachable state, and each distinct state is exported with a table of which button leads to which state.
+ * StaticScreen replays that table in the browser. Buttons that change nothing are roadmap actions (not built).
  */
 import { cpSync, mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -39,15 +42,38 @@ const port = (server.address() as { port: number }).port;
 
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const out: Record<string, { css: string; html: string }> = {};
+const MAX_STATES = 40;
+const mainHtml = () => page.evaluate(() => document.querySelector('main')?.outerHTML ?? '');
+const clean = (html: string) =>
+  demoNames(html.replace(/href="([A-Za-z-]+\.dc\.html)"/g, (_, f) => `href="${ROUTES[f] ?? '/home'}"`)).replace(/\son[a-z]+="[^"]*"/gi, '');
+
+const out: Record<string, { css: string; states: string[]; next: number[][] }> = {};
 for (const [key, file] of Object.entries(SCREENS)) {
-  await page.goto(`http://localhost:${port}/${file}`, { waitUntil: 'networkidle' });
-  const html = await page.evaluate(() => document.querySelector('main')?.outerHTML ?? '');
+  const url = `http://localhost:${port}/${file}`;
+  /** Reload and click the given button indexes in order, to reach a state. */
+  const replay = async (path: number[]) => {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    for (const i of path) { await page.locator('main button').nth(i).click(); await page.waitForTimeout(40); }
+  };
+  await replay([]);
+  const states: { raw: string; path: number[] }[] = [{ raw: await mainHtml(), path: [] }];
+  const next: number[][] = [];
+  for (let s = 0; s < states.length; s++) {
+    await replay(states[s].path);
+    const count = await page.locator('main button').count();
+    next[s] = [];
+    for (let i = 0; i < count; i++) {
+      await replay([...states[s].path, i]);
+      const raw = await mainHtml();
+      let j = states.findIndex((x) => x.raw === raw);
+      if (j === -1 && states.length < MAX_STATES) { j = states.length; states.push({ raw, path: [...states[s].path, i] }); }
+      next[s][i] = j === s ? -1 : j; // -1: the button changes nothing in the mockup (a roadmap action)
+    }
+  }
   const src = readFileSync(join(dir, file), 'utf8');
   const css = (src.match(/<helmet>[\s\S]*?<style>([\s\S]*?)<\/style>/) ?? [, ''])[1] ?? '';
-  let h = html.replace(/href="([A-Za-z-]+\.dc\.html)"/g, (_, f) => `href="${ROUTES[f] ?? '/home'}"`).replace(/href="#"/g, 'href="#"');
-  h = demoNames(h).replace(/\son[a-z]+="[^"]*"/gi, '');
-  out[key] = { css: scopeCss(css), html: h };
+  out[key] = { css: scopeCss(css), states: states.map((x) => clean(x.raw)), next };
+  console.log(`${key}: ${states.length} states`);
 }
 await browser.close();
 server.close();

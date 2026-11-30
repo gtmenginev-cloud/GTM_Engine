@@ -6,13 +6,18 @@ export const MAX_MAILS = 10;
 export const MAX_CHARS_PER_MAIL = 2000;
 
 /**
- * Gmail search for the chat. Only labelled mail is ever read (DECISIONS D43). The label is validated so a
- * setting such as "x OR in:anywhere" cannot widen the search to the whole mailbox.
+ * The Gmail label the chat reads. Only labelled mail is ever read (DECISIONS D43). The name is validated so an
+ * odd setting fails loudly instead of matching something unexpected.
  */
-export function chatQuery(label: string | undefined) {
+export function chatLabelName(label: string | undefined) {
   const l = label?.trim() || DEFAULT_CHAT_LABEL;
   if (!/^[A-Za-z0-9][A-Za-z0-9_/-]*$/.test(l)) throw new Error('GMAIL_CHAT_LABEL may contain only letters, numbers, "-", "_" and "/".');
-  return `label:${l}`;
+  return l;
+}
+
+/** Exact, case-sensitive name match: a label called "gtm test" or "GTM-TEST" is not the test label. */
+export function findLabelId(labels: { id: string; name: string }[], name: string) {
+  return labels.find((l) => l.name === name)?.id ?? null;
 }
 
 /** Emails go in as JSON so their text cannot pose as a new section of the prompt. */

@@ -15,12 +15,15 @@ export function TopBar({
   killSwitch,
   sentToday,
   onAsk,
+  onEmail,
 }: {
   user: ShellUser;
   offers: { id: string; name: string }[];
   killSwitch: boolean;
   sentToday: number;
   onAsk: () => void;
+  /** Present only for roles that can operate. */
+  onEmail?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -64,6 +67,7 @@ export function TopBar({
       </form>
       <div style={{ flex: 1 }} />
       <Button variant="soft" size="lg" onClick={onAsk}>Ask</Button>
+      {onEmail && <Button variant="soft" size="lg" onClick={onEmail}>Email chat</Button>}
       <button
         type="button"
         className={`btn btn--lg topbar__kill${killSwitch ? ' topbar__kill--on' : ''}`}

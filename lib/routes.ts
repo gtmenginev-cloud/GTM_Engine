@@ -8,7 +8,6 @@ export const routes = {
   homeSeller: '/home/seller',
   homeLeadership: '/home/leadership',
   inbox: '/inbox',
-  emailChat: '/mail',
   outboundCampaigns: '/outbound',
   /** Static mock screens link here; real links use campaignPath(). */
   outboundCampaign: '/outbound',

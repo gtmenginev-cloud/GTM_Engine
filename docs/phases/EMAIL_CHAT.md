@@ -1,7 +1,7 @@
 # Email chat (plan)
 
-A small page at `/mail`: shows recent test emails from the Gmail test sender mailbox, refreshes every 30 seconds
-while the tab is visible, and answers questions about them with Gemini.
+A side panel opened from the top bar: shows recent test emails from the Gmail test sender mailbox, refreshes every 30 seconds
+while the tab is visible, summarises newly seen mail and answers questions about the emails and the platform with Gemini.
 
 ## Safety limits
 - Only emails with the Gmail label in `GMAIL_CHAT_LABEL` (default `gtm-test`) are read. Label **synthetic** test
@@ -16,6 +16,6 @@ while the tab is visible, and answers questions about them with Gemini.
 - `lib/mail/inbox.ts` (new): Gmail `users.messages.list` + `users.messages.get`
 - `lib/mail/gmail.ts`: export the token and text helpers
 - `lib/actions/email-chat.ts` (new): server actions
-- `app/(app)/mail/page.tsx`, `components/mail/EmailChat.tsx`, `EmailChat.css` (new)
-- `components/shell/Sidebar.tsx`, `lib/routes.ts`, `.env.example`, `docs/DECISIONS.md`
+- `components/mail/EmailChat.tsx`, `EmailChat.css` (new)
+- `components/shell/Shell.tsx`, `components/shell/TopBar.tsx`, `.env.example`, `docs/DECISIONS.md`
 - `tests/unit/inbox.test.ts` (new)

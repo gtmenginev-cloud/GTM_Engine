@@ -1,10 +1,19 @@
 import 'server-only';
-import { GoogleGenAI } from '@google/genai';
+import { FunctionCallingConfigMode, GoogleGenAI, type Content } from '@google/genai';
 import { z } from 'zod';
 import { checkBudget, recordSpend } from '@/lib/budget/check';
 import { geminiUsd } from '@/lib/budget/prices';
 import { MissingKeyError, type Meter } from '../meter';
-import { LLMInvalidOutputError, type GenerateJsonArgs, type LLMProvider, type LLMTask, type LLMUsage } from './types';
+import { ToolLoopError, runToolLoop, type LoopModel } from './tool-loop';
+import {
+  LLMInvalidOutputError,
+  type GenerateJsonArgs,
+  type GenerateWithToolsArgs,
+  type ToolCallingLLM,
+  type LLMTask,
+  type LLMUsage,
+  type ToolCallRecord,
+} from './types';
 
 /**
  * Gemini adapter (DECISIONS D3). Model IDs come from env; defaults are the current stable IDs read from the
@@ -19,12 +28,81 @@ export function geminiModel(task: LLMTask) {
 /** Rough pre-call estimate: 4 characters per token, output cap. Used only for budget.check. */
 export const estimateTokens = (chars: number) => Math.ceil(chars / 4);
 
-export class GeminiProvider implements LLMProvider {
+type GenAiModels = Pick<GoogleGenAI['models'], 'generateContent'>;
+/** Budget hooks around every model call: `before` must throw to stop the call (checkBudget), `after` records spend. */
+type CallHooks = { before(estInputTokens: number): Promise<void>; after(inputTokens: number, outputTokens: number, attempt: number): Promise<void> };
+
+/**
+ * One Gemini conversation for the generic tool loop. Function calling as in @google/genai 3.6.1 (dist/genai.d.ts and
+ * its README "Function Calling", read 1 Dec 2026): tools are `functionDeclarations` with `parametersJsonSchema`;
+ * `functionCallingConfig.mode` AUTO or NONE; calls come back in `response.functionCalls`; the model's own `Content`
+ * is appended unchanged (it can carry `thoughtSignature`), then the results as a user `Content` of `functionResponse`
+ * parts, exactly as the SDK's own automatic loop does.
+ */
+export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<GenerateWithToolsArgs, 'system' | 'turns' | 'tools' | 'temperature'>, hooks: CallHooks): LoopModel {
+  const contents: Content[] = args.turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] }));
+  const declarations = args.tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters }));
+  let attempt = 0;
+  return {
+    async next(toolsOn) {
+      attempt++;
+      await hooks.before(estimateTokens(args.system.length + JSON.stringify(contents).length + (toolsOn ? JSON.stringify(declarations).length : 0)));
+      const res = await models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: args.system,
+          temperature: args.temperature ?? 0.2,
+          maxOutputTokens: 2048,
+          ...(declarations.length && {
+            tools: [{ functionDeclarations: declarations }],
+            toolConfig: { functionCallingConfig: { mode: toolsOn ? FunctionCallingConfigMode.AUTO : FunctionCallingConfigMode.NONE } },
+          }),
+        },
+      });
+      await hooks.after(res.usageMetadata?.promptTokenCount ?? 0, (res.usageMetadata?.candidatesTokenCount ?? 0) + (res.usageMetadata?.thoughtsTokenCount ?? 0), attempt);
+      const content = res.candidates?.[0]?.content;
+      if (content) contents.push(content);
+      const text = (content?.parts ?? []).filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
+      return { text, calls: (res.functionCalls ?? []).map((c) => ({ id: c.id, name: c.name ?? '', args: c.args ?? {} })) };
+    },
+    addResults(results) {
+      contents.push({ role: 'user', parts: results.map((r) => ({ functionResponse: { id: r.id, name: r.name, response: r.response } })) });
+    },
+  };
+}
+
+export class GeminiProvider implements ToolCallingLLM {
   private ai: GoogleGenAI;
   constructor(private meter: Meter) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new MissingKeyError('GEMINI_API_KEY');
     this.ai = new GoogleGenAI({ apiKey });
+  }
+
+  async generateWithTools(args: GenerateWithToolsArgs): Promise<{ text: string; calls: ToolCallRecord[]; usage: LLMUsage }> {
+    const model = geminiModel(args.task);
+    const usage: LLMUsage = { model, inputTokens: 0, outputTokens: 0, estUsd: 0, attempts: 0 };
+    const loop = geminiLoopModel(this.ai.models, model, args, {
+      before: async (estIn) => {
+        await checkBudget(this.meter.db, 'gemini', geminiUsd(model, estIn, 2048), this.meter, { hardCap: this.meter.hardCap });
+      },
+      after: async (inT, outT, attempt) => {
+        const usd = geminiUsd(model, inT, outT);
+        usage.attempts = attempt;
+        usage.inputTokens += inT;
+        usage.outputTokens += outT;
+        usage.estUsd += usd;
+        await recordSpend(this.meter.db, 'gemini', inT + outT, usd, `${args.label} (${model}, call ${attempt})`, this.meter);
+      },
+    });
+    try {
+      const { text, calls } = await runToolLoop(loop, args.runTool, args.maxRounds);
+      return { text, calls, usage };
+    } catch (e) {
+      if (e instanceof ToolLoopError) throw new LLMInvalidOutputError(e.message, undefined);
+      throw e;
+    }
   }
 
   async generateJson<T extends z.ZodType>(args: GenerateJsonArgs<T>): Promise<{ data: z.infer<T>; usage: LLMUsage }> {

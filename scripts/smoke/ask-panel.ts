@@ -38,8 +38,50 @@ async function freshBrowserState(page: Page) {
   await page.reload();
 }
 const summaryTurns = (page: Page) => page.locator('aside.ask .ask__q', { hasText: /^Summary of/ });
+/** Labels of the turn's "Used" chips (not "Looked at"). */
+async function usedChips(turn: ReturnType<Page['locator']>) {
+  const block = turn.locator('.stack', { has: turn.page().locator('.ask__label', { hasText: /^Used$/ }) });
+  return block.count().then((n) => (n ? block.locator('.ask__chip').allInnerTexts() : []));
+}
+const devLog = process.env.DEV_LOG; // optional: the dev server log, to check tool calls in the content-free trace
+const { readFileSync } = await import('node:fs');
+const logLines = () => (devLog ? readFileSync(devLog, 'utf8').split('\n').length : 0);
+const logSince = (n: number) => (devLog ? readFileSync(devLog, 'utf8').split('\n').slice(n).join('\n') : '');
 
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
+
+// Golden checks (checkpoint C, D48), as the campaigns admin who reported them. History is cleared so the model must read.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await signIn(page, 'dev.campaigns@indexnine.com');
+  await askButton(page).click(); // lets the automatic summary run once, then a reload starts a clean conversation
+  await page.waitForTimeout(3000);
+  await page.waitForFunction(() => !document.querySelector('aside.ask')?.textContent?.includes('Reading the records…'), null, { timeout: 90_000 }).catch(() => {});
+  await page.reload();
+  await askButton(page).click();
+  await page.waitForTimeout(2000);
+
+  const g1 = await askQ(page, "What's the update today?");
+  const g1used = await usedChips(g1.turn);
+  console.log('  G1:', g1.text.replace(/\s+/g, ' ').slice(0, 300));
+  check(/legacy|priya|northwind|migration/i.test(g1.text) && !/none found|no new emails/i.test(g1.text), 'golden 1: "update today" reports the listed email');
+  check(g1used.some((u) => u.startsWith('✉')), 'golden 4a: the email it relied on is cited (Used)');
+
+  const mark = logLines();
+  const g2 = await askQ(page, 'Summarise the email about legacy app migration. Who sent it and what do they want?');
+  console.log('  G2:', g2.text.replace(/\s+/g, ' ').slice(0, 300));
+  check(!/could not be retrieved|not available|unable to (retrieve|access)/i.test(g2.text) && /tuesday|wednesday|call/i.test(g2.text), 'golden 2: the email text is read (get_email works)');
+  if (devLog) check(/\[ask\] call get_email \{"email_id":"[A-Za-z0-9]+"\} → 1 item/.test(logSince(mark)), 'golden 2: server trace shows get_email returned the email');
+  check((await usedChips(g2.turn)).some((u) => u.startsWith('✉')), 'golden 4b: the email is cited (Used)');
+
+  const g3 = await askQ(page, 'What inbound leads, referrals and social posts do we have, and what does CRM data health show?');
+  console.log('  G3:', g3.text.replace(/\s+/g, ' ').slice(0, 400));
+  check(/static|sample|mockup/i.test(g3.text) && /3/.test(g3.text), 'golden 3: inbound and social numbers reported as static sample data');
+  check(/duplicate|bounced|past client|champion/i.test(g3.text), 'golden 3: CRM data health from the database');
+  check((await usedChips(g3.turn)).length > 0, 'golden 4c: the records it relied on are cited (Used)');
+  if (shots) await page.screenshot({ path: `${shots}/ask-golden.png` });
+  await page.close();
+}
 
 // Manager, checkpoint B: badge with the panel closed, one summary for both kinds on open, badge cleared.
 {

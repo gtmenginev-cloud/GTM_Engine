@@ -46,7 +46,9 @@ items. Polling never calls the model.
 - `lib/providers/llm/{types,tool-loop,gemini,index}.ts`: `generateWithTools`, the generic tool loop, `getLLM()`
 - `lib/mail/inbox.ts`, `lib/mail/inbox-query.ts`: Gmail list and get, label checks
 - `lib/outbound/tasks.ts`: manual tasks, shared with the Outbound Tasks page
+- `lib/home/campaign.ts`: Home task queue and CRM data health, shared with the Campaign Home (D48)
+- `lib/demo/static-engines.ts`: MOCK sample numbers of the static engines, shared by the screens and `static_engines` (D48)
 - `components/shell/AskPanel.tsx`, `AskPanel.css`, `Shell.tsx`, `TopBar.tsx`
 - Tests:
-  - `tests/unit/ask-core.test.ts`, `ask-answer.test.ts`, `ask-sources.test.ts`, `ask-seen.test.ts`, `ask-updates.test.ts`, `tool-loop.test.ts`, `inbox.test.ts`
-  - `scripts/smoke/ask-panel.ts` (Playwright, local only)
+  - `tests/unit/ask-core.test.ts`, `ask-answer.test.ts`, `ask-sources.test.ts`, `ask-seen.test.ts`, `ask-updates.test.ts`, `ask-fixes.test.ts`, `tool-loop.test.ts`, `inbox.test.ts`
+  - `scripts/smoke/ask-panel.ts` (Playwright, local only; golden checks for the D48 bugs; `DEV_LOG=<dev server log>` also checks the tool trace)

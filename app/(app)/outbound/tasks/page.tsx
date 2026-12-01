@@ -3,6 +3,7 @@ import { S } from '@/components/design';
 import { OutboundNav } from '@/components/outbound/OutboundNav';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
+import { loadManualTasks } from '@/lib/outbound/tasks';
 import { accountPath } from '@/lib/routes';
 
 export const metadata = { title: 'Outbound tasks · GTM Engine' };
@@ -11,15 +12,8 @@ export const metadata = { title: 'Outbound tasks · GTM Engine' };
 export default async function TasksPage() {
   await requireUser();
   const db = await createClient();
-  const { data: enr } = await db.from('sequence_enrollments').select('id, current_step, created_at, people(full_name, title, account_id, accounts(name)), sequences(name, sequence_steps(step_order, channel, day_offset, template))').eq('status', 'active').limit(300);
-  const tasks = (enr ?? []).flatMap((e) => {
-    const steps = ((e.sequences as unknown as { sequence_steps: { step_order: number; channel: string; day_offset: number; template: string | null }[] } | null)?.sequence_steps ?? []).sort((a, b) => a.step_order - b.step_order);
-    const next = steps.find((s) => s.step_order === e.current_step + 1);
-    if (!next || next.channel === 'email') return [];
-    const due = new Date(new Date(e.created_at).getTime() + next.day_offset * 864e5);
-    const p = e.people as unknown as { full_name: string; title: string | null; account_id: string; accounts: { name: string } | null };
-    return [{ id: e.id, due, channel: next.channel === 'linkedin_task' ? 'LinkedIn' : 'Call', step: next.step_order, what: next.template ?? '', p }];
-  }).sort((a, b) => a.due.getTime() - b.due.getTime());
+  // Shared with Ask's list_manual_tasks tool. As before, a read error shows an empty list on this page.
+  const tasks = await loadManualTasks(db).catch(() => []);
   return (
     <main style={S.main}>
       <h1 style={S.h1}>Outbound</h1>

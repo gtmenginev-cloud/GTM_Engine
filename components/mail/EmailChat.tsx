@@ -34,16 +34,19 @@ export function EmailChat({ onClose }: { onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState('');
   const [pending, setPending] = useState(false);
-  const loading = useRef(false);
   /** One model call at a time in this panel. */
   const busy = useRef(false);
   const nextTurn = useRef(0);
 
   useEffect(() => {
+    // Both flags belong to this effect run. A ref shared across runs broke the first load in development: React
+    // Strict Mode mounts, cleans up and mounts again, so the second run saw the first run's request in flight and
+    // skipped, then the first run's result was dropped as stale, and the list stayed on "Checking Gmail…" for 30 s.
     let stopped = false;
+    let loading = false;
     const refresh = async () => {
-      if (loading.current || document.visibilityState !== 'visible') return;
-      loading.current = true;
+      if (loading || document.visibilityState !== 'visible') return;
+      loading = true;
       try {
         const r = await loadChatMails();
         if (stopped) return;
@@ -55,7 +58,7 @@ export function EmailChat({ onClose }: { onClose: () => void }) {
       } catch {
         if (!stopped) setMailError('Could not check for new email. Retrying.');
       } finally {
-        loading.current = false;
+        loading = false;
       }
     };
     void refresh();
@@ -112,7 +115,7 @@ export function EmailChat({ onClose }: { onClose: () => void }) {
         {mailError && <div role="alert" className="tag tag--danger mailchat__error">{mailError}</div>}
         {mails?.length === 0 && <div className="muted">No labelled emails yet.</div>}
         {!!mails?.length && (
-          <details>
+          <details open>
             <summary className="ask__label">Latest emails ({mails.length})</summary>
             <ul className="mailchat__list">
               {mails.map((m) => (

@@ -5,9 +5,8 @@ import { can } from '@/lib/auth/roles';
 import { requireRole } from '@/lib/auth/session';
 import { BudgetExceededError, JobsPausedError, KillSwitchError } from '@/lib/budget/check';
 import { createAdminClient } from '@/lib/db/admin';
-import { serverEnv } from '@/lib/env';
 import { listChatMails } from '@/lib/mail/inbox';
-import { CHAT_SYSTEM, MAX_MAILS, chatPrompt, usedMails, type InboxMail } from '@/lib/mail/inbox-query';
+import { CHAT_SYSTEM, MAX_MAILS, chatPrompt, emailChatAllowed, usedMails, type InboxMail } from '@/lib/mail/inbox-query';
 import { MissingKeyError } from '@/lib/providers/meter';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import { LLMInvalidOutputError } from '@/lib/providers/llm/types';
@@ -33,10 +32,10 @@ function fail(e: unknown, what: string): { ok: false; error: string } {
   return { ok: false, error: `${what} failed. Details are in the server log.` };
 }
 
-/** Role check plus the feature switch (DECISIONS D43). Throws, so the panel shows its own error. */
+/** Role check plus the feature switch and allowlist (DECISIONS D43). Throws, so the panel shows its own error. */
 async function allow() {
-  await requireRole(can.operate);
-  if (!serverEnv.emailChat()) throw new Error('Email chat is turned off on this server.');
+  const user = await requireRole(can.operate);
+  if (!emailChatAllowed(process.env, user.email)) throw new Error('Email chat is not turned on for this account.');
 }
 
 /** Latest labelled test emails. Reads Gmail only; no model call, so polling costs no Gemini quota. */

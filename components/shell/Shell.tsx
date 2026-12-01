@@ -1,8 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { EmailChat } from '@/components/mail/EmailChat';
-import { AskPanel, type AskContent } from './AskPanel';
+import { AskPanel, type AskContent, type AskTurn } from './AskPanel';
 import { Sidebar, type CreditsSummary, type SidebarCounts } from './Sidebar';
 import { TopBar, type ShellUser } from './TopBar';
 
@@ -27,7 +26,7 @@ export function Shell({
   sentToday,
   counts,
   credits,
-  emailChat,
+  askMail,
   children,
 }: {
   user: ShellUser;
@@ -37,22 +36,22 @@ export function Shell({
   sentToday: number;
   counts: SidebarCounts;
   credits: CreditsSummary | null;
-  /** Email chat is on for this account (EMAIL_CHAT_ENABLED, EMAIL_CHAT_USERS) and it can operate. The server actions check again. */
-  emailChat: boolean;
+  /** Email in Ask is on for this account (operate role + EMAIL_CHAT_ENABLED / EMAIL_CHAT_USERS). The server checks again. */
+  askMail: boolean;
   children: ReactNode;
 }) {
-  // One side panel at a time: Ask or Email chat.
-  const [panel, setPanel] = useState<'ask' | 'mail' | null>(null);
+  const [askOpen, setAskOpen] = useState(false);
   const [ask, setAsk] = useState<AskContent | null>(null);
-  const toggleAsk = useCallback(() => setPanel((p) => (p === 'ask' ? null : 'ask')), []);
-  const toggleMail = useCallback(() => setPanel((p) => (p === 'mail' ? null : 'mail')), []);
+  /** The Ask conversation lives here so it survives closing and reopening the panel (DECISIONS D45). */
+  const [turns, setTurns] = useState<AskTurn[]>([]);
+  const toggleAsk = useCallback(() => setAskOpen((o) => !o), []);
 
   return (
     <ShellContext.Provider value={{ toggleAsk, setAsk }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
         <Sidebar home={home} counts={counts} credits={credits} />
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} onEmail={emailChat ? toggleMail : undefined} />
+          <TopBar user={user} offers={offers} killSwitch={killSwitch} sentToday={sentToday} onAsk={toggleAsk} />
           {killSwitch && (
             <div role="alert" className="killbar">
               <strong>Kill switch is on.</strong> No email leaves and background jobs are paused. Messages already sent cannot be recalled.
@@ -60,8 +59,7 @@ export function Shell({
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', flex: 1, minHeight: 0, alignItems: 'flex-start' }}>
             {children}
-            {panel === 'ask' && <AskPanel content={ask ?? DEFAULT_ASK} onClose={toggleAsk} />}
-            {panel === 'mail' && <EmailChat onClose={toggleMail} />}
+            {askOpen && <AskPanel content={ask ?? DEFAULT_ASK} onClose={toggleAsk} mail={askMail} turns={turns} setTurns={setTurns} />}
           </div>
         </div>
       </div>

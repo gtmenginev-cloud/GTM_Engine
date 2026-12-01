@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       sentToday={sent.count ?? 0}
       counts={{ inbox: inbox.count ?? 0, brainAlerts: brain.count ?? 0 }}
       credits={credits}
-      emailChat={can.operate(user.roles) && emailChatAllowed(process.env, user.email)}
+      askMail={can.operate(user.roles) && emailChatAllowed(process.env, user.email)}
     >
       {children}
     </Shell>

@@ -15,15 +15,15 @@ export function TopBar({
   killSwitch,
   sentToday,
   onAsk,
-  onEmail,
+  askBadge,
 }: {
   user: ShellUser;
   offers: { id: string; name: string }[];
   killSwitch: boolean;
   sentToday: number;
   onAsk: () => void;
-  /** Present only for roles that can operate. */
-  onEmail?: () => void;
+  /** Unread email and platform updates since the panel was last opened (DECISIONS D47). */
+  askBadge?: { total: number; label: string };
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -66,8 +66,10 @@ export function TopBar({
         <input type="search" name="q" className="topbar__search" style={{ maxWidth: 'none', width: '100%' }} aria-label="Search accounts, people, deals, proof" placeholder="Search accounts, people, deals, proof" />
       </form>
       <div style={{ flex: 1 }} />
-      <Button variant="soft" size="lg" onClick={onAsk}>Ask</Button>
-      {onEmail && <Button variant="soft" size="lg" onClick={onEmail}>Email chat</Button>}
+      <Button variant="soft" size="lg" onClick={onAsk} aria-label={askBadge?.label ?? 'Ask'}>
+        Ask
+        {!!askBadge?.total && <span className="topbar__askbadge" aria-hidden="true">{askBadge.total > 99 ? '99+' : askBadge.total}</span>}
+      </Button>
       <button
         type="button"
         className={`btn btn--lg topbar__kill${killSwitch ? ' topbar__kill--on' : ''}`}

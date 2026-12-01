@@ -11,12 +11,14 @@ import { footer } from './footer';
 export async function storeExternalDraft(db: SupabaseClient, args: {
   campaignId: string; accountId: string; personId: string; subject: string; body: string; angle: string | null;
   claims: { text: string; proofCode?: string | null; signalId?: string | null; sourceUrl?: string | null }[]; authorKind: 'claude' | 'user'; authorUserId: string;
+  /** Shown after the cohort in the Inbox; default "(Claude)" for MCP drafts, "(Ask)" for Ask drafts (D51). */
+  cohortLabel?: string;
 }) {
   const { chain } = await loadEffectiveRecipe(db, args.campaignId);
   const { data: owner } = chain.campaign.owner_user_id ? await db.from('profiles').select('full_name').eq('user_id', chain.campaign.owner_user_id).maybeSingle() : { data: null };
   const { data: art, error } = await db.from('artifacts').insert({
     kind: 'email', account_id: args.accountId, person_id: args.personId, campaign_id: args.campaignId, sequence_step: 1,
-    cohort: `${chain.breadcrumb.slice(1).join(' › ')} · step 1 (Claude)`, angle: args.angle, author_user_id: args.authorUserId, author_kind: args.authorKind, status: 'pending_approval',
+    cohort: `${chain.breadcrumb.slice(1).join(' › ')} · step 1 ${args.cohortLabel ?? '(Claude)'}`, angle: args.angle, author_user_id: args.authorUserId, author_kind: args.authorKind, status: 'pending_approval',
   }).select('id').single();
   if (error || !art) throw new Error(`artifact insert failed: ${error?.message}`);
   const body = args.body.includes('\n--\n') ? args.body : `${args.body.trim()}${footer(owner?.full_name ?? 'The Indexnine team')}`;

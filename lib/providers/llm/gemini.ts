@@ -25,6 +25,29 @@ export function geminiModel(task: LLMTask) {
     : process.env.GEMINI_MODEL_EXTRACT || 'gemini-3.5-flash-lite';
 }
 
+/** A provider "model unavailable / overloaded" error (HTTP 503 or status UNAVAILABLE), as the SDK reports it in the message. */
+export function isUnavailable(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  const status = (e as { status?: unknown } | null)?.status;
+  return status === 503 || /"code"\s*:\s*503|\bUNAVAILABLE\b/.test(msg);
+}
+
+/** Wait before the one retry of a 503; tests set it to 0. */
+export const RETRY_503 = { delayMs: 1500 };
+/**
+ * One retry of a model call that failed with 503 (overloaded), after a short wait (D50). A failed 503 call uses no
+ * tokens, so the budget check made before the first try still covers the retry. Any other error is thrown at once.
+ */
+export async function retry503<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    if (!isUnavailable(e)) throw e;
+    await new Promise((r) => setTimeout(r, RETRY_503.delayMs));
+    return call();
+  }
+}
+
 /** Rough pre-call estimate: 4 characters per token, output cap. Used only for budget.check. */
 export const estimateTokens = (chars: number) => Math.ceil(chars / 4);
 
@@ -47,7 +70,7 @@ export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<G
     async next(toolsOn, mustCall) {
       attempt++;
       await hooks.before(estimateTokens(args.system.length + JSON.stringify(contents).length + (toolsOn ? JSON.stringify(declarations).length : 0)));
-      const res = await models.generateContent({
+      const res = await retry503(() => models.generateContent({
         model,
         contents,
         config: {
@@ -59,7 +82,7 @@ export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<G
             toolConfig: { functionCallingConfig: { mode: !toolsOn ? FunctionCallingConfigMode.NONE : mustCall ? FunctionCallingConfigMode.ANY : FunctionCallingConfigMode.AUTO } },
           }),
         },
-      });
+      }));
       await hooks.after(res.usageMetadata?.promptTokenCount ?? 0, (res.usageMetadata?.candidatesTokenCount ?? 0) + (res.usageMetadata?.thoughtsTokenCount ?? 0), attempt);
       const content = res.candidates?.[0]?.content;
       if (content) contents.push(content);
@@ -73,8 +96,13 @@ export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<G
 }
 
 export class GeminiProvider implements ToolCallingLLM {
-  private ai: GoogleGenAI;
-  constructor(private meter: Meter) {
+  private ai: Pick<GoogleGenAI, 'models'>;
+  /** `ai` is injectable for unit tests only; normally the client is built from GEMINI_API_KEY. */
+  constructor(private meter: Meter, ai?: Pick<GoogleGenAI, 'models'>) {
+    if (ai) {
+      this.ai = ai;
+      return;
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new MissingKeyError('GEMINI_API_KEY');
     this.ai = new GoogleGenAI({ apiKey });
@@ -106,7 +134,7 @@ export class GeminiProvider implements ToolCallingLLM {
   }
 
   async generateJson<T extends z.ZodType>(args: GenerateJsonArgs<T>): Promise<{ data: z.infer<T>; usage: LLMUsage }> {
-    const model = geminiModel(args.task);
+    let model = geminiModel(args.task);
     const jsonSchema = z.toJSONSchema(args.schema);
     const usage: LLMUsage = { model, inputTokens: 0, outputTokens: 0, estUsd: 0, attempts: 0 };
     let prompt = args.prompt;
@@ -116,17 +144,32 @@ export class GeminiProvider implements ToolCallingLLM {
     for (let attempt = 1; attempt <= 2; attempt++) {
       const estIn = estimateTokens(args.system.length + prompt.length);
       await checkBudget(this.meter.db, 'gemini', geminiUsd(model, estIn, 2000), this.meter, { hardCap: this.meter.hardCap });
-      const res = await this.ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          systemInstruction: args.system,
-          temperature: args.temperature ?? 0.2,
-          responseMimeType: 'application/json',
-          responseJsonSchema: jsonSchema,
-          maxOutputTokens: 4096,
-        },
-      });
+      const call = () => retry503(() =>
+        this.ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction: args.system,
+            temperature: args.temperature ?? 0.2,
+            responseMimeType: 'application/json',
+            responseJsonSchema: jsonSchema,
+            maxOutputTokens: 4096,
+          },
+        }));
+      let res: Awaited<ReturnType<typeof call>>;
+      try {
+        res = await call();
+      } catch (e) {
+        // D50: the drafting model answered every free-tier call with 503 "high demand" on 1 Dec. A draft then falls back
+        // once to the extract model (after its own budget check) instead of failing; the fallback is logged.
+        const fallback = geminiModel('extract');
+        if (args.task !== 'draft' || model === fallback || !isUnavailable(e)) throw e;
+        console.warn(`[llm] ${model} unavailable (503); "${args.label}" falls back to ${fallback} (D50)`);
+        model = fallback;
+        usage.model = fallback;
+        await checkBudget(this.meter.db, 'gemini', geminiUsd(model, estIn, 2000), this.meter, { hardCap: this.meter.hardCap });
+        res = await call();
+      }
       usage.attempts = attempt;
       const inT = res.usageMetadata?.promptTokenCount ?? estIn;
       const outT = (res.usageMetadata?.candidatesTokenCount ?? 0) + (res.usageMetadata?.thoughtsTokenCount ?? 0);

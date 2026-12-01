@@ -79,6 +79,12 @@ const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
   check(/static|sample|mockup/i.test(g3.text) && /3/.test(g3.text), 'golden 3: inbound and social numbers reported as static sample data');
   check(/duplicate|bounced|past client|champion/i.test(g3.text), 'golden 3: CRM data health from the database');
   check((await usedChips(g3.turn)).length > 0, 'golden 4c: the records it relied on are cited (Used)');
+  const g5 = await askQ(page, 'What referrals do we have?');
+  console.log('  G5:', g5.text.replace(/\s+/g, ' ').slice(0, 400));
+  check(/ask sent|accepted|intro made/i.test(g5.text), 'golden 5: referrals answered from the database rows');
+  check(!/5 asks|2 intros/i.test(g5.text) || /static|sample|mockup/i.test(g5.text), 'golden 5: mockup numbers only as a labelled note');
+  check((await usedChips(g5.turn)).some((u) => u.startsWith('Referral ·')), 'golden 5: referral records cited (Used)');
+  check(!/\[[a-z_]+\]/.test(g1.text + g2.text + g3.text + g5.text), 'golden: no [tool_name] markers in answers');
   if (shots) await page.screenshot({ path: `${shots}/ask-golden.png` });
   await page.close();
 }

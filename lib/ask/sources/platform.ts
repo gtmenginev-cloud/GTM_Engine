@@ -37,6 +37,15 @@ function tool<S extends z.ZodRawShape>(t: { name: string; description: string; i
   return t as unknown as AskTool;
 }
 
+/** Live referral records (the referrals table), shared by list_referrals and static_engines. */
+async function referralRecords(db: ReadDb, n: number, status?: string): Promise<SourceItem[]> {
+  let q = db.select('referrals', 'id, referrer_type, status, sourced_or_influenced, created_at, account_id, accounts(name), people(full_name, title)');
+  if (status) q = q.eq('status', status);
+  return (await rows(q.order('created_at', { ascending: false }).limit(n))).map((r) =>
+    record(r.id, `Referral · ${name(r.accounts) || 'account'} · ${r.status}`, r.account_id ? accountPath(r.account_id) : routes.referrals, { ...r, source: 'database' }),
+  );
+}
+
 async function approverNames(db: ReadDb, ids: string[]) {
   if (!ids.length) return new Map<string, string>();
   const ps = await rows(db.select('profiles', 'user_id, full_name').in('user_id', ids));
@@ -280,25 +289,23 @@ const tools: AskTool[] = [
   }),
   tool({
     name: 'list_referrals',
-    description: 'Referral records in the CRM database (referrer type, status, account, person). The Referrals engine screen itself is a static mockup; use static_engines for its sample numbers.',
+    description: 'Referrals: the live referral records in the CRM database (referrer type, status, account, person). Use this for any question about referrals. The Referrals engine screen is a static mockup; its sample numbers are only a side note.',
     input: z.object({ status: text('Referral status.').optional(), limit }),
-    run: async ({ db }, i) => {
-      let q = db.select('referrals', 'id, referrer_type, status, sourced_or_influenced, created_at, account_id, accounts(name), people(full_name, title)');
-      if (i.status) q = q.eq('status', i.status);
-      return (await rows(q.order('created_at', { ascending: false }).limit(i.limit))).map((r) => record(r.id, `Referral · ${name(r.accounts) || 'account'} · ${r.status}`, r.account_id ? accountPath(r.account_id) : routes.referrals, r));
-    },
+    run: async ({ db }, i) => referralRecords(db, i.limit, i.status),
   }),
   tool({
     name: 'static_engines',
-    description: 'Inbound leads, social and content posts, and the Referrals engine numbers shown on Home and in the sidebar. These engines are static mockups (roadmap, D42): this returns their sample numbers, marked static, plus how many post drafts really exist in the database.',
+    description: 'Inbound leads, social and content posts, and the Referrals engine numbers shown on Home and in the sidebar. These engines are static mockups (roadmap, D42): this returns their sample numbers, marked static, plus what really exists in the database (post drafts and the live referral records, which take precedence).',
     input: z.object({}),
     run: async ({ db }) => {
-      const { count: posts } = await db.select('artifacts', 'id', { count: 'exact', head: true }).eq('kind', 'post');
+      const [{ count: posts }, live] = await Promise.all([db.select('artifacts', 'id', { count: 'exact', head: true }).eq('kind', 'post'), referralRecords(db, MAX_ROWS)]);
       const s = { static: true, note: STATIC_NOTE };
       return [
         record('static:inbound', 'Inbound (static mockup)', routes.inbound, { ...s, home_card: `Inbound leads ${STATIC_HOME.inboundLeadsCard.value} (${STATIC_HOME.inboundLeadsCard.note})`, sidebar_badge: STATIC_HOME.sidebarBadges.inbound, task_queue: STATIC_INBOUND_LEADS.map((l) => `${l.title} (${l.sub})`), manager_home: `${STATIC_ENGINE_HEALTH.inbound.value}, ${STATIC_ENGINE_HEALTH.inbound.note}` }),
         record('static:content', 'Content and social (static mockup)', routes.contentStudio, { ...s, social_this_week: STATIC_HOME.socialThisWeek, manager_home: `${STATIC_ENGINE_HEALTH.content.value} ${STATIC_ENGINE_HEALTH.content.note}`, post_drafts_in_database: posts ?? 0 }),
-        record('static:referrals', 'Referrals engine (static mockup)', routes.referrals, { ...s, sidebar_badge: STATIC_HOME.sidebarBadges.referrals, manager_home: `${STATIC_ENGINE_HEALTH.referrals.value}, ${STATIC_ENGINE_HEALTH.referrals.note}`, see_also: 'list_referrals for referral records in the CRM database' }),
+        record('static:referrals', 'Referrals engine (static mockup)', routes.referrals, { ...s, sidebar_badge: STATIC_HOME.sidebarBadges.referrals, manager_home: `${STATIC_ENGINE_HEALTH.referrals.value}, ${STATIC_ENGINE_HEALTH.referrals.note}`, live_referral_records: live.length, prefer: 'Answer referral questions from the live referral records returned with this result; these sample numbers are only a note.' }),
+        // Database rows win over sample numbers (D49): the live referral records come with the static note.
+        ...live,
       ];
     },
   }),

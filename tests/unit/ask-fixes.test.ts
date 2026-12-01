@@ -138,3 +138,36 @@ test('the platform brief and system prompt say which engines are static', () => 
   assert.match(askSystem([]), /call get_updates first/);
   void z;
 });
+
+test('tool names and unknown bracket markers are stripped from answers (D49)', () => {
+  const keyed = new Map<string, SourceItem>([['R1', { kind: 'record', id: 'a1', label: 'Acme Lending', href: '/crm/accounts/a1', data: {} }]]);
+  const out = citedSources('Found 2 accounts [search_accounts] via [list_emails.v2] and [I1, X2] [R1]. See [sic] too.', keyed);
+  assert.equal(out.answer, 'Found 2 accounts via and. See too.');
+  assert.deepEqual(out.used.map((u) => u.label), ['Acme Lending']);
+});
+
+test('referrals: database rows come with the static numbers and win over them (D49)', async () => {
+  const rowsBy: Record<string, unknown[]> = {
+    referrals: [
+      { id: 'r1', referrer_type: 'current_client', status: 'Ask sent', account_id: 'a1', accounts: { name: 'Hazel Goods' } },
+      { id: 'r2', referrer_type: 'investor_advisor', status: 'Intro made', account_id: 'a2', accounts: { name: 'Oakmoss Retail' } },
+    ],
+  };
+  const db = {
+    select: (table: string) => {
+      const b: Record<string, unknown> = {};
+      for (const m of ['eq', 'order', 'limit']) b[m] = () => b;
+      b.then = (res: (v: unknown) => unknown) => res({ data: rowsBy[table] ?? [], count: 0, error: null });
+      return b;
+    },
+  };
+  const t = platformSource.tools.find((x) => x.name === 'static_engines')!;
+  const items = await t.run(ctx(['campaigns'], db), {});
+  const live = items.filter((i) => i.data.source === 'database');
+  assert.deepEqual(live.map((i) => i.label), ['Referral · Hazel Goods · Ask sent', 'Referral · Oakmoss Retail · Intro made']);
+  const stat = items.find((i) => i.id === 'static:referrals')!;
+  assert.equal(stat.data.live_referral_records, 2);
+  assert.match(String(stat.data.prefer), /live referral records/);
+  assert.match(askSystem([]), /answer from the database\s+records and mention the sample numbers only as a note/);
+  assert.match(platformSource.tools.find((x) => x.name === 'list_referrals')!.description, /any question about referrals/);
+});

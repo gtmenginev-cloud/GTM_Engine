@@ -58,6 +58,8 @@ const RULES =
   'Call tools before answering. Never say a tool found nothing unless you called it and it returned no items. For "what is new", ' +
   '"update today" or summary questions call get_updates first. For one email, call list_emails and then get_email with that ' +
   'item\'s id. Items marked static are sample numbers from a static mockup screen: say so, never present them as live data. ' +
+  'When database records and static sample numbers both exist for a topic (for example referrals), answer from the database ' +
+  'records and mention the sample numbers only as a note. Never write tool names in the answer. ' +
   'Write plain text, not markdown: no asterisks, bold or headings; use short lines starting with "- " for lists.';
 
 export function askSystem(active: readonly AskSource[]): string {
@@ -225,6 +227,8 @@ export function citedSources(text: string, keyed: Map<string, SourceItem>): { an
       return '';
     })
     .replace(/\[\s*\]/g, '') // an empty citation the model sometimes writes
+    // Any other identifier-like marker, e.g. a tool name "[search_accounts]" or an unknown key "[I1]" (D49).
+    .replace(/\[[A-Za-z_][A-Za-z0-9_.:-]{0,60}\]/g, '')
     .replace(/[ \t]+([.,;:!?])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .trim();

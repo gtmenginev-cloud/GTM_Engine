@@ -43,6 +43,15 @@ async function usedChips(turn: ReturnType<Page['locator']>) {
   const block = turn.locator('.stack', { has: turn.page().locator('.ask__label', { hasText: /^Used$/ }) });
   return block.count().then((n) => (n ? block.locator('.ask__chip').allInnerTexts() : []));
 }
+/** Read-only counts from the LOCAL database (scripts/psql-local.sh), to prove what a click created and that nothing was sent. */
+const { execFileSync } = await import('node:child_process');
+const sql = (q: string) => execFileSync('scripts/psql-local.sh', ['-At', '-c', q], { encoding: 'utf8' }).trim();
+const dbCounts = () => ({
+  pending: Number(sql("select count(*) from approvals where state = 'pending'")),
+  touches: Number(sql('select count(*) from touches')),
+  sent: Number(sql("select count(*) from events where kind = 'send.sent'")),
+  askDrafts: Number(sql("select count(*) from events where kind = 'ask.draft.created'")),
+});
 const devLog = process.env.DEV_LOG; // optional: the dev server log, to check tool calls in the content-free trace
 const { readFileSync } = await import('node:fs');
 const logLines = () => (devLog ? readFileSync(devLog, 'utf8').split('\n').length : 0);
@@ -85,6 +94,37 @@ const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
   check(!/5 asks|2 intros/i.test(g5.text) || /static|sample|mockup/i.test(g5.text), 'golden 5: mockup numbers only as a labelled note');
   check((await usedChips(g5.turn)).some((u) => u.startsWith('Referral ·')), 'golden 5: referral records cited (Used)');
   check(!/\[[a-z_]+\]/.test(g1.text + g2.text + g3.text + g5.text), 'golden: no [tool_name] markers in answers');
+
+  // Golden 6 (checkpoint D, D51): a draft card; only the click creates exactly one pending approval; nothing is sent.
+  // Needs the synthetic CRM contact for the test sender: npx tsx scripts/dev/seed-test-sender-contact.ts (local only).
+  // Re-running within 10 minutes is refused as a duplicate while the previous Ask draft is still pending (by design).
+  const before = dbCounts();
+  const g6 = await askQ(page, 'Draft a reply to the legacy app migration email');
+  const card = g6.turn.locator('section.ask__draft');
+  const hasCard = await card.waitFor({ timeout: 30_000 }).then(() => true, () => false);
+  console.log('  G6:', g6.text.replace(/\s+/g, ' ').slice(0, 400));
+  check(hasCard && (await card.getByRole('button', { name: 'Send to Inbox for approval' }).isVisible()), 'golden 6: draft card with "Send to Inbox for approval"');
+  check(hasCard && /Priya Nair/.test(await card.innerText()), 'golden 6: recipient is the CRM contact for the email sender');
+  const mid = dbCounts();
+  check(JSON.stringify(mid) === JSON.stringify(before), 'golden 6: proposing created nothing (no approval, touch or event)');
+  if (hasCard) {
+    const select = card.getByLabel('Campaign for this draft');
+    if (!(await select.inputValue())) {
+      const opts = await select.locator('option').allInnerTexts();
+      const pick = opts.find((o) => /OutSystems/.test(o)) ?? opts.find((o) => o && !o.startsWith('Choose'));
+      if (pick) await select.selectOption({ label: pick });
+    }
+    await card.getByRole('button', { name: 'Send to Inbox for approval' }).click();
+    const done = await card.getByRole('status').filter({ hasText: 'Added to the Inbox' }).waitFor({ timeout: 60_000 }).then(() => true, () => false);
+    console.log('  G6 result:', (await card.innerText()).replace(/\s+/g, ' ').slice(-260));
+    const after = dbCounts();
+    check(done && after.pending === before.pending + 1 && after.askDrafts === before.askDrafts + 1, 'golden 6: the click created exactly one pending approval and one ask.draft.created event');
+    const art = sql("select ref_id from events where kind = 'ask.draft.created' order by at desc limit 1");
+    const guards = art ? Number(sql(`select count(*) from guard_runs g join artifact_versions v on v.id = g.artifact_version_id where v.artifact_id = '${art.replace(/[^0-9a-f-]/g, '')}' and g.phase = 'draft'`)) : 0;
+    check(guards > 0, `golden 6: the new draft has draft-time guard results (${guards})`);
+    check(after.touches === before.touches && after.sent === before.sent, 'golden 6: nothing was sent (no new touch, no send event)');
+    check(!(await card.getByRole('button', { name: 'Send to Inbox for approval' }).count()), 'golden 6: the card cannot create it twice');
+  }
   if (shots) await page.screenshot({ path: `${shots}/ask-golden.png` });
   await page.close();
 }

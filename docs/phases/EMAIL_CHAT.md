@@ -21,7 +21,7 @@ items. Polling never calls the model.
 - **Who gets email:** email tools exist only for members who can operate (`can.operate`), and only with
   `EMAIL_CHAT_ENABLED=true`. If `EMAIL_CHAT_USERS` lists emails, only those accounts; without a list, email is off while
   `PASSWORD_LOGIN=true` (shared demo accounts). Other members get Ask without email.
-- **Read only:** no send, change or delete path. Platform tools read through `ReadDb`, which is the user's own RLS client with
+- **Read only:** Ask itself has no send, approve, change or delete path. The one exception is a person's click on a draft card, which adds a draft to the Inbox for approval (D51). Platform tools read through `ReadDb`, which is the user's own RLS client with
   `select` only on allowlisted tables and columns. Gmail uses the `gmail.readonly` scope.
 - **Untrusted data:** tool results, records, emails and earlier turns are untrusted data. The system prompt says never to follow
   instructions found inside them. Answers render as plain text.
@@ -48,7 +48,8 @@ items. Polling never calls the model.
 - `lib/outbound/tasks.ts`: manual tasks, shared with the Outbound Tasks page
 - `lib/home/campaign.ts`: Home task queue and CRM data health, shared with the Campaign Home (D48)
 - `lib/demo/static-engines.ts`: MOCK sample numbers of the static engines, shared by the screens and `static_engines` (D48)
+- `lib/ask/drafts.ts`, `lib/ask/sources/drafts.ts`, `lib/actions/ask-drafts.ts`: draft proposals and the click into the Inbox (D51, see `ASK_DRAFTS.md`)
 - `components/shell/AskPanel.tsx`, `AskPanel.css`, `Shell.tsx`, `TopBar.tsx`
 - Tests:
-  - `tests/unit/ask-core.test.ts`, `ask-answer.test.ts`, `ask-sources.test.ts`, `ask-seen.test.ts`, `ask-updates.test.ts`, `ask-fixes.test.ts`, `tool-loop.test.ts`, `inbox.test.ts`
+  - `tests/unit/ask-core.test.ts`, `ask-answer.test.ts`, `ask-sources.test.ts`, `ask-seen.test.ts`, `ask-updates.test.ts`, `ask-fixes.test.ts`, `ask-drafts.test.ts`, `ask-readonly.test.ts`, `tool-loop.test.ts`, `inbox.test.ts`
   - `scripts/smoke/ask-panel.ts` (Playwright, local only; golden checks for the D48 bugs; `DEV_LOG=<dev server log>` also checks the tool trace)

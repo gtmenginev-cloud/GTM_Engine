@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_CHARS_PER_MAIL, PLATFORM_BRIEF } from '@/lib/mail/inbox-query';
 import { LLMInvalidOutputError, type ChatTurn, type GenerateJsonArgs, type GenerateWithToolsArgs, type LLMUsage, type ToolCallRecord, type ToolSpec } from '@/lib/providers/llm/types';
+import type { DraftProposal } from './drafts';
 import { SourceUnavailableError, ToolInputError, type AskCtx, type AskSource, type AskTool, type SourceItem } from './sources/types';
 
 /**
@@ -42,7 +43,7 @@ export type AskInput = z.input<typeof askInput>;
 
 export type Source = { kind: 'record'; label: string; href?: string } | { kind: 'email'; id: string; label: string };
 /** `used`: sources the answer cites. `read`: when it cites none, what the tools returned (so links are never lost). */
-export type AskAnswer = { answer: string; used: Source[]; read: Source[]; notes: string[] };
+export type AskAnswer = { answer: string; used: Source[]; read: Source[]; notes: string[]; drafts: DraftProposal[] };
 export const MAX_READ_SOURCES = 8;
 
 const RULES =
@@ -60,6 +61,8 @@ const RULES =
   'item\'s id. Items marked static are sample numbers from a static mockup screen: say so, never present them as live data. ' +
   'When database records and static sample numbers both exist for a topic (for example referrals), answer from the database ' +
   'records and mention the sample numbers only as a note. Never write tool names in the answer. ' +
+  'To write an email, call propose_email_draft (operators only): the user sees a draft card and decides whether to add it to ' +
+  'the Inbox for approval. Never say an email was sent, queued or approved; say a draft is ready for review. ' +
   'Write plain text, not markdown: no asterisks, bold or headings; use short lines starting with "- " for lists.';
 
 export function askSystem(active: readonly AskSource[]): string {
@@ -154,8 +157,15 @@ export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource;
   const keyOf = new Map<string, string>();
   const unavailable = new Set<AskSource>();
   const known = [...sources, ...[...byName.values()].map((v) => v.source)];
+  const drafts: DraftProposal[] = [];
   const runCtx: AskCtx = {
     ...ctx,
+    // Proposals only: shown as a card, never stored here. One per question (D51).
+    proposeDraft: (p) => {
+      if (drafts.length >= 1) throw new ToolInputError('One draft per question. Ask the user before proposing another.');
+      drafts.push(p);
+      return drafts.length;
+    },
     unavailable: (name, msg) => {
       const src = known.find((s) => s.name === name);
       if (src) unavailable.add(src);
@@ -214,7 +224,7 @@ export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource;
       return { error: 'The tool failed.' };
     }
   }
-  return { runTool, keyed, unavailable };
+  return { runTool, keyed, unavailable, drafts };
 }
 
 const CITE = /\[((?:[A-Z]\d{1,3})(?:\s*,\s*[A-Z]\d{1,3})*)\]/g; // any key-shaped marker; only real keys become sources
@@ -281,7 +291,7 @@ export async function answerAsk(input: z.output<typeof askInput>, deps: AnswerDe
     let e = 0, r = 0;
     const keyed = items.slice(0, MAX_SUMMARY_ITEMS).map((item) => ({ key: item.kind === 'email' ? `E${++e}` : `R${++r}`, item }));
     const { data } = await deps.llm().generateJson({ task: 'extract', label: 'ask-summary', schema: summarySchema, system: SUMMARY_SYSTEM, prompt: summaryPrompt(SUMMARY_QUESTION, keyed) });
-    return { answer: data.answer, used: keyed.filter((k) => data.used.includes(k.key)).map((k) => toSource(k.item)), read: [], notes };
+    return { answer: data.answer, used: keyed.filter((k) => data.used.includes(k.key)).map((k) => toSource(k.item)), read: [], notes, drafts: [] };
   }
 
   const { active, byName, specs } = activeTools(sources, ctx);
@@ -303,9 +313,11 @@ export async function answerAsk(input: z.output<typeof askInput>, deps: AnswerDe
     // The model read records but wrote no answer: say so and link what it read, instead of a bare error.
     if (!(err instanceof LLMInvalidOutputError) || !runner.keyed.size) throw err;
     log(`[ask] no answer after tools: ${err.message}`);
-    return { answer: 'Ask read the records below but could not write an answer this time. Try asking more specifically.', used: [], read: [...runner.keyed.values()].slice(0, MAX_READ_SOURCES).map(toSource), notes: notes() };
+    return { answer: 'Ask read the records below but could not write an answer this time. Try asking more specifically.', used: [], read: [...runner.keyed.values()].slice(0, MAX_READ_SOURCES).map(toSource), notes: notes(), drafts: runner.drafts };
   }
   const { answer, used } = citedSources(text, runner.keyed);
   const read = used.length ? [] : [...runner.keyed.values()].slice(0, MAX_READ_SOURCES).map(toSource);
-  return { answer, used, read, notes: notes() };
+  // Draft items are not sources; the card shows the draft itself.
+  const notDraft = (x: Source) => !(x.kind === 'record' && x.label.startsWith('Draft to '));
+  return { answer, used: used.filter(notDraft), read: read.filter(notDraft), notes: notes(), drafts: runner.drafts };
 }

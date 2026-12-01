@@ -52,3 +52,7 @@
 @media (max-width: 800px) {
   .ask { position: static; width: 100%; flex-basis: 100%; max-height: none; border-left: 0; border-top: 1px solid var(--color-border); }
 }
+.ask__draft { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); }
+.ask__draft select { font: inherit; font-size: 13px; max-width: 100%; }
+.ask__draftsubject { font-weight: 600; color: var(--color-heading); overflow-wrap: anywhere; }
+.ask__draftbody { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }

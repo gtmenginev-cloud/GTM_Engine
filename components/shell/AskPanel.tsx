@@ -5,7 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Button } from '@/components/Button';
 import { ask, type AskUpdates } from '@/lib/actions/ask';
+import { createAskDraft } from '@/lib/actions/ask-drafts';
 import { SUMMARY_QUESTION, type AskInput, type Source } from '@/lib/ask/core';
+import type { DraftProposal } from '@/lib/ask/drafts';
 import './AskPanel.css';
 
 export type AskContent = {
@@ -19,7 +21,58 @@ export type AskContent = {
 };
 
 /** One question and its answer. Kept in Shell state so the conversation survives closing the panel. */
-export type AskTurn = { id: number; question: string; shown: string; answer?: string; used?: Source[]; read?: Source[]; notes?: string[]; error?: string };
+export type AskTurn = { id: number; question: string; shown: string; answer?: string; used?: Source[]; read?: Source[]; notes?: string[]; error?: string; drafts?: DraftProposal[]; draftResults?: Record<number, DraftResult> };
+type DraftResult = { href: string; recipient: string; guardsRun: number; guardsFailed: string[]; remainingToday: number };
+
+/**
+ * A proposed draft (D51). Ask created nothing: only the button below adds it to the Inbox, through the normal drafting
+ * pipeline (guards at draft time, pending approval). Sending still needs a human approval in the Inbox and the guards again.
+ */
+function DraftCard({ d, done, onDone }: { d: DraftProposal; done?: DraftResult; onDone: (r: DraftResult) => void }) {
+  const [campaignId, setCampaignId] = useState(d.campaignId ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const create = async () => {
+    if (busy || done || !campaignId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await createAskDraft({ personId: d.personId, campaignId, replyToEmailId: d.replyTo?.id, subject: d.subject, body: d.body, reason: d.reason });
+      if (r.ok) onDone(r);
+      else setError(r.error);
+    } catch {
+      setError('The draft could not be sent to the Inbox. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="ask__draft" aria-label="Draft email">
+      <div className="ask__label">Draft email · not sent</div>
+      <div className="muted-sm"><strong>To:</strong> {d.recipientLabel}</div>
+      {d.replyTo && <div className="muted-sm"><strong>Replying to:</strong> {d.replyTo.subject}</div>}
+      <label className="muted-sm">
+        <strong>Campaign:</strong>{' '}
+        <select value={campaignId} onChange={(e) => setCampaignId(e.target.value)} disabled={!!done} aria-label="Campaign for this draft">
+          <option value="">Choose a campaign…</option>
+          {d.campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <div className="ask__draftsubject">{d.subject}</div>
+      <div className="ask__draftbody">{d.body}</div>
+      {done ? (
+        <div role="status" className="muted-sm">
+          Added to the Inbox for approval ({done.guardsRun} guards run{done.guardsFailed.length ? `, ${done.guardsFailed.length} failed: ${done.guardsFailed.join('; ')}` : ', all passed'}). Nothing was sent.{' '}
+          <Link href={done.href}>Open in Inbox</Link>
+        </div>
+      ) : (
+        <Button variant="primary" onClick={() => void create()} disabled={busy || !campaignId}>{busy ? 'Adding…' : 'Send to Inbox for approval'}</Button>
+      )}
+      {error && <div role="alert" className="tag tag--danger ask__error">{error}</div>}
+      <div className="muted-sm">A named approver must approve it in the Inbox; guards run again before anything is sent.</div>
+    </section>
+  );
+}
 
 /** One automatic summary of new emails and platform updates, prepared by Shell when the panel opens (D47). */
 export type SummaryRequest = { summarise: NonNullable<AskInput['summarise']>; shown: string };
@@ -145,6 +198,9 @@ export function AskPanel({ content, onClose, mail, turns, setTurns, updates, upd
                     )}
                   </div>
                 </div>
+              ))}
+              {t.drafts?.map((d, i) => (
+                <DraftCard key={i} d={d} done={t.draftResults?.[i]} onDone={(r) => setTurns((all) => all.map((x) => (x.id === t.id ? { ...x, draftResults: { ...x.draftResults, [i]: r } } : x)))} />
               ))}
               {t.notes?.map((n) => <div key={n} className="muted-sm">{n}</div>)}
               {t.error && <div role="alert" className="tag tag--danger ask__error">{t.error}</div>}

@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import type { DraftProposal } from '../drafts';
+import type { GenerateJsonArgs } from '@/lib/providers/llm/types';
 import type { Role } from '@/lib/auth/roles';
 import type { ReadDb } from '../read-db';
 
@@ -18,6 +20,10 @@ export type AskCtx = {
   path: string;
   /** Set by the tool runner: a tool that reads several sources reports one that failed, without failing the rest. */
   unavailable?: (source: string, message: string) => void;
+  /** The drafting model for proposals (budget-checked like every model call). Absent: drafting is unavailable. */
+  draftLLM?: () => { generateJson<T extends z.ZodType>(args: GenerateJsonArgs<T>): Promise<{ data: z.infer<T> }> };
+  /** Set by the tool runner: collects draft proposals for the panel. Proposals are never stored by Ask (D51). */
+  proposeDraft?: (p: DraftProposal) => number;
 };
 
 /** One thing a tool returned. `data` goes to the model; `label` and `href` become the source chip. */

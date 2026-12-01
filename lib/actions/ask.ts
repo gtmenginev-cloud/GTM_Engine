@@ -43,7 +43,14 @@ function fail(e: unknown, what: string): { ok: false; error: string } {
 async function context(path: string): Promise<AskCtx> {
   const user = await requireUser();
   if (!can.isMember(user.roles)) throw new AskError('Your account has no role yet. Ask an admin to add one.');
-  return { user: { id: user.id, email: user.email, roles: user.roles }, db: readDb(await createClient()), env: process.env, path };
+  return {
+    user: { id: user.id, email: user.email, roles: user.roles },
+    db: readDb(await createClient()),
+    env: process.env,
+    path,
+    // For draft proposals only (task 'draft', with the D50 fallback); budget-checked like every model call.
+    draftLLM: () => getLLM({ db: createAdminClient(), hardCap: true }),
+  };
 }
 
 export async function ask(input: AskInput): Promise<Result<AskAnswer>> {

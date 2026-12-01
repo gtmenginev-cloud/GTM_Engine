@@ -28,16 +28,16 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
   const db = await createClient();
   const { data: a } = await db.from('accounts').select('*').eq('id', id).maybeSingle();
   if (!a) notFound();
-  const [{ data: locks }, { data: acts }, { data: people }, { data: signals }, { data: answers }, { data: deals }, { data: ca }, { data: offers }, { data: owner }, { data: drafts }, { data: billing }, { data: parent }] = await Promise.all([
+  const [{ data: locks }, { data: acts }, { data: people }, { data: signals }, { data: answers }, { data: deals }, { data: ca }, { data: offers }, { data: profiles }, { data: drafts }, { data: billing }, { data: parent }] = await Promise.all([
     db.from('account_locks').select('lock_type, held_by, until').eq('account_id', id),
     db.from('activities').select('id, kind, direction, summary, occurred_at, author, source_ref').eq('account_id', id).order('occurred_at', { ascending: false }).limit(50),
     db.from('people').select('id, full_name, title, committee_role, email, email_status, status').eq('account_id', id),
     db.from('signals').select('id, kind, summary, source_url, detected_at, status').eq('account_id', id).order('detected_at', { ascending: false }),
     db.from('research_answers').select('question_key, value, quote, source_url, confidence, author, overridden_by, retrieved_at, campaign_id').eq('account_id', id),
-    db.from('deals').select('id, name, stage, value_usd, source, bantt, next_step, health, offer_id').eq('account_id', id),
+    db.from('deals').select('id, name, stage, value_usd, source, bantt, next_step, health, offer_id, owner_user_id').eq('account_id', id),
     db.from('campaign_accounts').select('campaign_id, status, stop_reason, campaigns(name)').eq('account_id', id),
     db.from('offers').select('id, name'),
-    a.owner_user_id ? db.from('profiles').select('full_name').eq('user_id', a.owner_user_id).maybeSingle() : Promise.resolve({ data: null }),
+    db.from('profiles').select('user_id, full_name'),
     db.from('artifacts').select('id, status, cohort, created_at').eq('account_id', id).order('created_at', { ascending: false }).limit(5),
     db.from('billing_records').select('period, amount').eq('account_id', id).order('period', { ascending: false }).limit(1),
     a.parent_account_id ? db.from('accounts').select('id, name').eq('id', a.parent_account_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -64,7 +64,7 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
           <Pill tone={LIFE[a.lifecycle] ?? 'neutral'}>{a.lifecycle}</Pill>
           {offerNames.map((o) => <Pill key={o} tone="neutral">{o}</Pill>)}
           {a.tier && <Pill tone="neutral">Tier {a.tier}</Pill>}
-          <Pill tone="neutral">Owner: {owner?.full_name?.split(' ')[0] ?? 'unassigned'}</Pill>
+          <Pill tone="neutral">Owner: {profiles?.find((p) => p.user_id === (a.owner_user_id ?? openDeal?.owner_user_id))?.full_name?.split(' ')[0] ?? 'unassigned'}</Pill>
           {lock ? <Pill tone="warning">Lock: {lockReason(lock).toLowerCase()}, cold outbound paused</Pill> : null}
           {billing?.[0] && <Pill tone="neutral">Last billed {new Date(billing[0].period).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</Pill>}
         </div>

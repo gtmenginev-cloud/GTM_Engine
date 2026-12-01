@@ -4,7 +4,7 @@ import { loadKpi } from '@/lib/kpi/funnel';
 import { loadManualTasks } from '@/lib/outbound/tasks';
 import { accountPath, campaignPath, inboxItemPath, routes } from '@/lib/routes';
 import { selectOnlyClient, type ReadDb } from '../read-db';
-import type { AskCtx, AskSource, AskTool, SourceItem } from './types';
+import type { AskCtx, AskSource, AskTool, SourceItem, UpdateItem, UpdateResult } from './types';
 
 /**
  * Platform source: read-only tools over every module, through the user's own RLS client (DECISIONS D45).
@@ -302,10 +302,60 @@ const tools: AskTool[] = [
   }),
 ];
 
+// Updates (DECISIONS D47) -------------------------------------------------------------------------------------------
+export const UPDATES_PER_KIND = 5;
+export const MAX_UPDATES = 20;
+/** Without a cursor, the first poll looks back this far; an older cursor is clamped to the max look-back. */
+export const FIRST_LOOKBACK_MS = 24 * 36e5;
+export const MAX_LOOKBACK_MS = 7 * 864e5;
+
+/** The time to read from: a valid ISO cursor, never in the future, at most 7 days back; otherwise the last 24 hours. */
+export function updatesSince(cursor: string | undefined, now = Date.now()): string {
+  const t = cursor ? Date.parse(cursor) : NaN;
+  if (!Number.isFinite(t)) return new Date(now - FIRST_LOOKBACK_MS).toISOString();
+  return new Date(Math.min(now, Math.max(t, now - MAX_LOOKBACK_MS))).toISOString();
+}
+
+/**
+ * New items since the cursor, through the user's RLS ReadDb: new replies, new pending Inbox approvals, failed jobs
+ * (operators only; error text is left out) and new signals. At most 5 per kind and 20 in all, newest first.
+ * Strictly after the cursor (`gt`), so items already shown are not counted again.
+ */
+export async function platformUpdates(ctx: AskCtx, cursor?: string, now = Date.now()): Promise<UpdateResult> {
+  const since = updatesSince(cursor, now);
+  const { db } = ctx;
+  const [replies, approvals, jobs, signals] = await Promise.all([
+    rows(db.select('replies', 'id, received_at, classification, body_excerpt, needs_review, touches(artifact_id, artifacts(accounts(name)))').gt('received_at', since).order('received_at', { ascending: false }).limit(UPDATES_PER_KIND)),
+    rows(db.select('approvals', 'id, artifact_id, approver_user_id, created_at, artifacts(kind, cohort, accounts(name))').eq('state', 'pending').gt('created_at', since).order('created_at', { ascending: false }).limit(UPDATES_PER_KIND)),
+    can.operate(ctx.user.roles)
+      ? rows(db.select('jobs', 'id, kind, attempts, updated_at').eq('status', 'failed').gt('updated_at', since).order('updated_at', { ascending: false }).limit(UPDATES_PER_KIND))
+      : Promise.resolve([] as Row[]),
+    rows(db.select('signals', 'id, kind, summary, detected_at, account_id, accounts(name)').gt('detected_at', since).order('detected_at', { ascending: false }).limit(UPDATES_PER_KIND)),
+  ]);
+  const clip = (s: unknown) => (typeof s === 'string' ? s.slice(0, 300) : undefined);
+  const items: UpdateItem[] = [
+    ...replies.map((r) => ({ id: `reply:${r.id}`, kind: 'reply', title: `Reply: ${r.classification ?? 'needs classification'}`, subtitle: name(r.touches?.artifacts?.accounts) || 'Unknown account', at: r.received_at, href: r.touches?.artifact_id ? inboxItemPath(r.touches.artifact_id) : routes.inbox, detail: clip(r.body_excerpt) })),
+    ...approvals.map((a) => ({ id: `approval:${a.id}`, kind: 'approval', title: `Approval request: ${a.artifacts?.kind ?? 'draft'}`, subtitle: `${name(a.artifacts?.accounts) || a.artifacts?.cohort || 'Inbox'}${a.approver_user_id === ctx.user.id ? ' · waiting on you' : ''}`, at: a.created_at, href: inboxItemPath(a.artifact_id) })),
+    ...jobs.map((j) => ({ id: `job:${j.id}`, kind: 'job', title: `Job failed: ${j.kind}`, subtitle: `${j.attempts} attempt${j.attempts === 1 ? '' : 's'}`, at: j.updated_at, href: routes.adminIntegrations })),
+    ...signals.map((s) => ({ id: `signal:${s.id}`, kind: 'signal', title: `Signal: ${s.kind}`, subtitle: name(s.accounts) || 'Unknown account', at: s.detected_at, href: accountPath(s.account_id), detail: clip(s.summary) })),
+  ]
+    .filter((x) => typeof x.at === 'string')
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, MAX_UPDATES);
+  const newest = items.reduce((m, x) => (Date.parse(x.at) > Date.parse(m) ? new Date(Date.parse(x.at)).toISOString() : m), since);
+  return { items, cursor: newest };
+}
+
 export const platformSource: AskSource = {
   name: 'platform',
   about: 'GTM Engine records the user can see: CRM accounts, people and deals; campaigns, research answers and the 7 gates; signals, activities, replies and the audit log; Inbox approval requests and drafts; manual tasks; jobs; the KPI funnel; the Brain (offers, proof, ICPs, personas, competitors); kill switch and autonomy settings.',
   access: () => true,
   tools,
   unavailableNote: 'Some app records could not be read right now.',
+  badge: ['platform update', 'platform updates'],
+  checkUpdates: (ctx, cursor) => platformUpdates(ctx, cursor),
+  summaryItems: async (ctx, ids, cursor) =>
+    (await platformUpdates(ctx, cursor)).items
+      .filter((u) => ids.includes(u.id))
+      .map((u) => record(u.id, `${u.title} · ${u.subtitle}`, u.href, { kind: u.kind, title: u.title, subtitle: u.subtitle, at: u.at, ...(u.detail ? { detail: u.detail } : {}) })),
 };

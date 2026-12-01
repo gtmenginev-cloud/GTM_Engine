@@ -1,5 +1,5 @@
 /**
- * Smoke test for the merged Ask panel (DECISIONS D45). Run with the dev server up against LOCAL Supabase and
+ * Smoke test for the merged Ask panel (DECISIONS D45, D47). Run with the dev server up against LOCAL Supabase and
  * NEXT_PUBLIC_DEV_LOGIN=true: npx tsx scripts/smoke/ask-panel.ts. Calls the real Gemini model (synthetic data only).
  * SHOTS=<dir> saves screenshots.
  */
@@ -28,28 +28,71 @@ async function askQ(page: Page, question: string) {
   return { turn, text: await turn.innerText() };
 }
 
+const askButton = (page: Page) => page.getByRole('button', { name: /^Ask(,|$)/ });
+/** Forget what this browser has shown and summarised, and read platform updates from 7 days back (seed data). */
+async function freshBrowserState(page: Page) {
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('gtm.ask.') || k === 'gtm.emailChat.summarised') localStorage.removeItem(k);
+    localStorage.setItem('gtm.ask.cursor.platform', new Date(Date.now() - 7 * 864e5 + 60_000).toISOString());
+  });
+  await page.reload();
+}
+const summaryTurns = (page: Page) => page.locator('aside.ask .ask__q', { hasText: /^Summary of/ });
+
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
+
+// Manager, checkpoint B: badge with the panel closed, one summary for both kinds on open, badge cleared.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await signIn(page, 'dev.manager@indexnine.com');
+  await freshBrowserState(page);
+  const labelled = await page.getByRole('button', { name: /^Ask, / }).waitFor({ timeout: 20_000 }).then(() => true, () => false);
+  const label = labelled ? await askButton(page).getAttribute('aria-label') : null;
+  console.log('  badge label:', label, '| badge text:', await page.locator('.topbar__askbadge').innerText().catch(() => '-'));
+  check(!!label && /new email/.test(label) && /platform update/.test(label), 'manager: badge counts emails and platform updates with the panel closed');
+  check((await page.getByRole('complementary', { name: 'Ask' }).count()) === 0, 'manager: panel still closed (poll runs without it)');
+  await askButton(page).click();
+  const panel = page.getByRole('complementary', { name: 'Ask' });
+  await panel.getByText(/New platform updates/).first().waitFor({ timeout: 15_000 }).catch(() => {});
+  check((await panel.getByRole('region', { name: 'Platform updates' }).count()) === 1, 'manager: panel lists platform updates');
+  check((await panel.getByText(/Latest emails/).count()) === 1, 'manager: panel lists emails');
+  await panel.locator('.ask__turn .ask__a, .ask__turn [role=alert]').first().waitFor({ timeout: 90_000 });
+  const sTurns = await summaryTurns(page).allInnerTexts();
+  console.log('  summary turns:', sTurns, '|', (await panel.locator('.ask__turn').first().innerText()).replace(/\s+/g, ' ').slice(0, 300));
+  check(sTurns.length === 1 && /email/.test(sTurns[0]) && /platform update/.test(sTurns[0]), 'manager: one summary covers both kinds');
+  check((await askButton(page).getAttribute('aria-label')) === 'Ask' && (await page.locator('.topbar__askbadge').count()) === 0, 'manager: badge cleared when opened');
+  await page.getByRole('button', { name: 'Close Ask' }).click();
+  await page.reload();
+  await page.waitForTimeout(6000);
+  check((await askButton(page).getAttribute('aria-label')) === 'Ask', 'manager: after reload nothing counts as new again');
+  await askButton(page).click();
+  await page.waitForTimeout(4000);
+  check((await summaryTurns(page).count()) === 0, 'manager: no second summary for the same items');
+  if (shots) await page.screenshot({ path: `${shots}/ask-badge-open.png` });
+  await page.close();
+}
 
 // Manager: one Ask button, email list, records with links, follow-up question.
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await signIn(page, 'dev.manager@indexnine.com');
-  check(await page.getByRole('button', { name: 'Ask', exact: true }).isVisible(), 'manager: Ask button');
+  check(await askButton(page).isVisible(), 'manager: Ask button');
   check((await page.getByRole('button', { name: 'Email chat' }).count()) === 0, 'manager: no separate Email chat button');
   const t0 = Date.now();
-  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await askButton(page).click();
   const panel = page.getByRole('complementary', { name: 'Ask' });
-  const loaded = await panel.getByText(/Latest emails|No labelled emails/).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  const loaded = await panel.getByText(/Latest emails|No emails yet/).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
   check(loaded && Date.now() - t0 < 10_000, `manager: email list shown in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   // Let an automatic summary (if any) finish so questions are not blocked.
   await page.waitForFunction(() => !document.querySelector('aside.ask')?.textContent?.includes('Reading the records…'), null, { timeout: 90_000 }).catch(() => {});
 
   const a1 = await askQ(page, 'Which Inbox requests are pending for the OutSystems campaign?');
   console.log('  answer 1:', a1.text.replace(/\s+/g, ' ').slice(0, 400));
-  check((await a1.turn.locator('a.ask__chip').count()) > 0 || /no pending/i.test(a1.text), 'manager: answer links the records it used (or truthfully finds none)');
+  check((await a1.turn.locator('a.ask__chip').count()) > 0 || /\bno\b[^.]*\bpending\b/i.test(a1.text), 'manager: answer links the records it used (or truthfully finds none)');
   const a2 = await askQ(page, 'Who has to approve them?');
   console.log('  answer 2:', a2.text.replace(/\s+/g, ' ').slice(0, 400));
   check(!(await a2.turn.locator('[role=alert]').count()), 'manager: follow-up answered (uses the earlier turn)');
+  check(!/\[\s*\]/.test(a1.text + a2.text), 'manager: no empty citation brackets');
   if (shots) await page.screenshot({ path: `${shots}/ask-manager.png` });
   await page.close();
 }
@@ -58,10 +101,15 @@ const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await signIn(page, 'dev.seller@indexnine.com');
-  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await freshBrowserState(page);
+  const sellerLabel = await page.getByRole('button', { name: /^Ask, / }).waitFor({ timeout: 20_000 }).then(() => askButton(page).getAttribute('aria-label'), () => 'Ask');
+  console.log('  seller badge label:', sellerLabel);
+  check(!!sellerLabel && !/email/.test(sellerLabel), 'seller: badge has no email count');
+  await askButton(page).click();
   const panel = page.getByRole('complementary', { name: 'Ask' });
   await page.waitForTimeout(2000);
-  check((await panel.getByRole('region', { name: 'Email' }).count()) === 0 && !(await panel.getByText(/Latest emails|Checking email/).count()), 'seller: no email section');
+  check((await panel.getByRole('region', { name: 'Email' }).count()) === 0 && !(await panel.getByText(/Latest emails/).count()), 'seller: no email section');
+  await page.waitForFunction(() => !document.querySelector('aside.ask')?.textContent?.includes('Reading the records…'), null, { timeout: 90_000 }).catch(() => {});
   const a = await askQ(page, 'What deals do I have?');
   console.log('  seller answer:', a.text.replace(/\s+/g, ' ').slice(0, 300));
   check(!(await a.turn.locator('[role=alert]').count()), 'seller: Ask answers');

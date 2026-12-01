@@ -1,6 +1,7 @@
 'use server';
 
 import { unstable_rethrow } from 'next/navigation';
+import { z } from 'zod';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { BudgetExceededError, JobsPausedError, KillSwitchError } from '@/lib/budget/check';
@@ -21,7 +22,9 @@ import { MissingKeyError } from '@/lib/providers/meter';
  */
 type Result<T> = { ok: true; result: T } | { ok: false; error: string };
 export type { AskAnswer };
-export type AskUpdates = { sources: { name: string; items: UpdateItem[]; error?: string }[] };
+export type AskUpdates = { sources: { name: string; items: UpdateItem[]; cursor?: string; notice?: string; badge?: [string, string]; error?: string }[] };
+/** Per-source cursors from the browser (ISO times). Validated: the poll is a public POST endpoint too. */
+const updatesInput = z.object({ cursors: z.record(z.string().regex(/^[a-z_]{1,30}$/), z.string().datetime({ offset: true })).default({}) });
 
 /** Errors whose messages are written by this codebase and contain no secrets or email content. */
 const SAFE = [AskError, BudgetExceededError, KillSwitchError, JobsPausedError, MissingKeyError, LLMInvalidOutputError];
@@ -62,26 +65,32 @@ export async function ask(input: AskInput): Promise<Result<AskAnswer>> {
 }
 
 /**
- * Read-only check for new items (the 30 s poll). Never calls a model, so polling spends no model quota.
- * Each source the user may read and that supports updates is checked; one failing source does not hide the others.
+ * Read-only check for new items (the 30 s poll, DECISIONS D47). Never calls a model, so polling spends no model quota.
+ * Each source the user may read and that supports updates is checked from its cursor; one failing source does not hide
+ * the others. Items are capped per source (platform 20, email 10).
  */
-export async function checkAskUpdates(): Promise<Result<AskUpdates>> {
+export async function checkAskUpdates(input: { cursors?: Record<string, string> } = {}): Promise<Result<AskUpdates>> {
   try {
+    const parsed = updatesInput.safeParse(input);
+    if (!parsed.success) throw new AskError('Invalid update check.');
     const ctx = await context('/');
     const out: AskUpdates['sources'] = [];
-    for (const s of SOURCES) {
-      if (!s.checkUpdates || !s.access(ctx)) continue;
-      try {
-        out.push({ name: s.name, items: await s.checkUpdates(ctx) });
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        if (OWN_PREFIXES.some((p) => msg.startsWith(p))) out.push({ name: s.name, items: [], error: msg });
-        else {
-          console.error(`[ask] update check for ${s.name} failed:`, msg);
-          out.push({ name: s.name, items: [], error: `${s.unavailableNote.split(';')[0]}. Retrying.` });
+    await Promise.all(
+      SOURCES.filter((s) => s.checkUpdates && s.access(ctx)).map(async (s) => {
+        try {
+          const r = await s.checkUpdates!(ctx, parsed.data.cursors[s.name]);
+          out.push({ name: s.name, items: r.items, cursor: r.cursor, notice: r.notice, badge: s.badge });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (OWN_PREFIXES.some((p) => msg.startsWith(p))) out.push({ name: s.name, items: [], badge: s.badge, error: msg });
+          else {
+            console.error(`[ask] update check for ${s.name} failed:`, msg);
+            out.push({ name: s.name, items: [], badge: s.badge, error: `${s.unavailableNote.split(';')[0]}. Retrying.` });
+          }
         }
-      }
-    }
+      }),
+    );
+    out.sort((a, b) => SOURCES.findIndex((s) => s.name === a.name) - SOURCES.findIndex((s) => s.name === b.name));
     return { ok: true, result: { sources: out } };
   } catch (e) {
     return fail(e, 'Checking for updates');

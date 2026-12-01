@@ -38,14 +38,18 @@ test('earlier turns go as separate messages, at most 6 turns, capped', () => {
 test('input validation: question, path, history, mail ids', () => {
   const ok = { question: 'hi', path: '/home' };
   assert.equal(askInput.safeParse(ok).success, true);
+  assert.equal(askInput.safeParse({ ...ok, summarise: [{ source: 'platform', ids: ['reply:3f2a-1'], cursor: '2026-12-01T10:00:00.000Z' }, { source: 'gmail', ids: ['1a22e3'] }] }).success, true);
   for (const bad of [
     { ...ok, question: '   ' },
     { ...ok, question: 'x'.repeat(501) },
     { ...ok, path: 'https://evil.example' },
     { ...ok, path: '/a b' },
-    { ...ok, onlyMailIds: ['bad id'] },
-    { ...ok, onlyMailIds: Array(11).fill('abc') },
-    { ...ok, onlyMailIds: [] },
+    { ...ok, summarise: [{ source: 'gmail', ids: ['bad id'] }] },
+    { ...ok, summarise: [{ source: 'gmail', ids: Array(21).fill('abc') }] },
+    { ...ok, summarise: [{ source: 'gmail', ids: [] }] },
+    { ...ok, summarise: [{ source: 'Gmail!', ids: ['abc'] }] },
+    { ...ok, summarise: [{ source: 'platform', ids: ['reply:1'], cursor: 'yesterday' }] },
+    { ...ok, summarise: [] },
     { ...ok, history: Array(7).fill({ question: 'q', answer: 'a' }) },
     { ...ok, history: [{ question: 'q', answer: 'a'.repeat(2001) }] },
   ]) assert.equal(askInput.safeParse(bad).success, false, JSON.stringify(bad).slice(0, 80));
@@ -53,8 +57,8 @@ test('input validation: question, path, history, mail ids', () => {
 
 test('cited sources: only real keys, records and emails, markers removed', () => {
   const keyed = new Map<string, SourceItem>([['R1', rec('a')], ['E1', mail('m1', 't')]]);
-  const out = citedSources('Two requests are pending [R1]. The email asks for a call [E1, R9]. Ignore [R7].', keyed);
-  assert.equal(out.answer, 'Two requests are pending. The email asks for a call. Ignore.');
+  const out = citedSources('Two requests are pending [R1]. The email asks for a call [E1, R9]. Ignore [R7]. Made up [I1, X2]. Empty [].', keyed);
+  assert.equal(out.answer, 'Two requests are pending. The email asks for a call. Ignore. Made up. Empty.');
   assert.deepEqual(out.used, [{ kind: 'record', label: 'Rec a', href: '/crm/accounts/a' }, { kind: 'email', id: 'm1', label: 'Mail m1' }]);
 });
 

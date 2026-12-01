@@ -35,6 +35,38 @@ export function findLabelId(labels: { id: string; name: string }[], name: string
   return labels.find((l) => l.name === name)?.id ?? null;
 }
 
+export type MailScope = { scope: 'label' | 'inbox'; label: string; reason?: string };
+/**
+ * Which mail Ask reads (DECISIONS D46). `label` (default): only the synthetic test label. `inbox`: the newest INBOX
+ * messages, allowed only with GEMINI_PAID=true, because the Gemini free tier may use prompts to improve Google products
+ * and they may be read by human reviewers. GEMINI_PAID is a declaration by whoever sets it; the code cannot verify
+ * billing. Without it Ask falls back to the label and says why.
+ */
+export function resolveMailScope(env: ChatEnv): MailScope {
+  const label = chatLabelName(env.GMAIL_CHAT_LABEL);
+  const want = (env.GMAIL_CHAT_SCOPE ?? 'label').trim().toLowerCase() || 'label';
+  if (want === 'inbox') {
+    if (env.GEMINI_PAID === 'true') return { scope: 'inbox', label };
+    return { scope: 'label', label, reason: `Inbox mode needs GEMINI_PAID=true (a billing-enabled Gemini project); showing the ${label} label only.` };
+  }
+  if (want !== 'label') return { scope: 'label', label, reason: `GMAIL_CHAT_SCOPE must be "label" or "inbox"; showing the ${label} label only.` };
+  return { scope: 'label', label };
+}
+
+/**
+ * users.messages.list query (Gmail API reference, read 1 Dec 2026): labelIds must all match; includeSpamTrash=false
+ * leaves SPAM and TRASH out; maxResults caps the ids returned. INBOX is a system label id.
+ */
+export function listParams(scope: 'label' | 'inbox', labelId: string, max = MAX_MAILS): URLSearchParams {
+  return new URLSearchParams({ labelIds: scope === 'inbox' ? 'INBOX' : labelId, maxResults: String(max), includeSpamTrash: 'false' });
+}
+
+/** What the panel says about the mail it reads. */
+export function scopeNotice(s: MailScope): string {
+  if (s.scope === 'inbox') return 'Reads the newest inbox messages (no spam or trash). GEMINI_PAID=true declares a billing-enabled Gemini project; email text goes to Gemini only for questions and summaries, and is not stored.';
+  return `${s.reason ? `${s.reason} ` : ''}Reads only emails with the ${s.label} label. Label synthetic data only: the Gemini free tier may use it to improve Google products.`;
+}
+
 /** What the assistant knows about the platform. Taken from the public README.md and docs/PRODUCT.md. */
 export const PLATFORM_BRIEF =
   'GTM Engine is an AI-first go-to-market platform for Indexnine. It has four engines (Outbound, Inbound, Content, Referrals), ' +
@@ -43,5 +75,3 @@ export const PLATFORM_BRIEF =
   'The KPI is Campaign-to-Qualified-Outcome Conversion. Offers: Managed Engineering, New Product Build, AI-First Testing, ' +
   'OutSystems and Legacy Exit, SNAP Platform, AI Readiness Assessment, One-KPI AI Program, AI Agents and Data.';
 
-export const SUMMARY_QUESTION =
-  'Summarise each of these emails in one line: who it is from, what they want, and whether it needs a reply.';

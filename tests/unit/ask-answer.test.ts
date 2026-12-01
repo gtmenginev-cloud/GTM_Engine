@@ -69,15 +69,27 @@ test('the last turns are sent to the model', async () => {
   assert.equal(seen.turns, 5);
 });
 
-test('summary: needs mail access, fails safely when Gmail is down, otherwise one JSON call', async () => {
+const platformUpd: AskSource = {
+  ...platform,
+  summaryItems: async (_c, ids, cursor) => [{ kind: 'record' as const, id: 'reply:r1', label: 'Reply: interested · Northwind', href: '/inbox?item=a1', data: { kind: 'reply', cursor } }].filter((i) => ids.includes(i.id)),
+};
+const sum = (...s: { source: string; ids: string[]; cursor?: string }[]) => input({ question: 'ignored by the server', summarise: s });
+
+test('summary: one call covers new emails and platform updates, with keys per kind', async () => {
   const { llm, seen } = fakeLLM();
-  const deps = (s: AskSource) => ({ ctx: ctx(), sources: [platform, s], llm: () => llm, log: () => {} });
-  await assert.rejects(answerAsk(input({ onlyMailIds: ['m1'] }), deps(gmail({ allowed: false }))), (e) => e instanceof AskError && /not turned on/.test(e.message));
-  await assert.rejects(answerAsk(input({ onlyMailIds: ['m1'] }), deps(gmail({ down: true }))), (e) => e instanceof AskError && !/500/.test(e.message));
-  await assert.rejects(answerAsk(input({ onlyMailIds: ['zzz'] }), deps(gmail())), /no longer in the list/);
-  const out = await answerAsk(input({ onlyMailIds: ['m1'] }), deps(gmail()));
-  assert.equal(seen.json, 1);
-  assert.deepEqual(out.used, [{ kind: 'email', id: 'm1', label: 'Intro call · priya@example.com' }]);
+  const out = await answerAsk(sum({ source: 'gmail', ids: ['m1'] }, { source: 'platform', ids: ['reply:r1'], cursor: '2026-12-01T00:00:00.000Z' }), { ctx: ctx(), sources: [platformUpd, gmail()], llm: () => llm, log: () => {} });
+  assert.equal(seen.json, 1); // one model call for both kinds
+  assert.deepEqual(out.used, [{ kind: 'email', id: 'm1', label: 'Intro call · priya@example.com' }]); // fake model cites E1
+});
+
+test('summary: needs access per source, leaves out a failing source with its note', async () => {
+  const { llm } = fakeLLM();
+  const deps = (...s: AskSource[]) => ({ ctx: ctx(), sources: s, llm: () => llm, log: () => {} });
+  await assert.rejects(answerAsk(sum({ source: 'gmail', ids: ['m1'] }), deps(platformUpd, gmail({ allowed: false }))), (e) => e instanceof AskError && /not turned on/.test(e.message));
+  const partial = await answerAsk(sum({ source: 'gmail', ids: ['m1'] }, { source: 'platform', ids: ['reply:r1'] }), deps(platformUpd, gmail({ down: true })));
+  assert.deepEqual(partial.notes, ['Email is unavailable right now; the summary leaves it out.']);
+  await assert.rejects(answerAsk(sum({ source: 'gmail', ids: ['m1'] }), deps(platformUpd, gmail({ down: true }))), (e) => e instanceof AskError && !/500/.test(e.message));
+  await assert.rejects(answerAsk(sum({ source: 'gmail', ids: ['zzz'] }), deps(platformUpd, gmail())), /no longer in the list/);
 });
 
 test('when the answer cites nothing, the records the tools returned are still linked as "read"', async () => {

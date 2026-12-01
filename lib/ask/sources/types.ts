@@ -39,8 +39,13 @@ export type AskTool = {
   run: (ctx: AskCtx, input: Record<string, unknown>) => Promise<SourceItem[]>;
 };
 
-/** A new item for the update poll and the panel list. Never sent to a model by the poll. */
-export type UpdateItem = { id: string; title: string; subtitle: string; at: string; text?: string };
+/**
+ * A new item for the update poll, the badge and the panel list. Never sent to a model by the poll.
+ * `id` is unique within the source (platform ids are prefixed with their kind, e.g. "reply:<uuid>").
+ */
+export type UpdateItem = { id: string; kind: string; title: string; subtitle: string; at: string; href?: string; detail?: string };
+/** `cursor`: the newest `at` returned (ISO), to store and send back once the items were shown. `notice`: shown in the panel. */
+export type UpdateResult = { items: UpdateItem[]; cursor?: string; notice?: string };
 
 export type AskSource = {
   name: string;
@@ -50,10 +55,12 @@ export type AskSource = {
   tools: AskTool[];
   /** Shown under the answer (written by the server, not the model) when a tool of this source was unavailable. */
   unavailableNote: string;
-  /** Read-only check for new items, for the 30 s poll. No model call. */
-  checkUpdates?: (ctx: AskCtx) => Promise<UpdateItem[]>;
-  /** Items to summarise by id (the automatic new-mail summary). Ids can only narrow the source's own list. */
-  summaryItems?: (ctx: AskCtx, ids: string[]) => Promise<SourceItem[]>;
+  /** Read-only check for new items since `cursor` (the 30 s poll), capped per poll. No model call. */
+  checkUpdates?: (ctx: AskCtx, cursor?: string) => Promise<UpdateResult>;
+  /** Items to summarise by id, re-read on the server. Ids can only narrow the source's own update list. */
+  summaryItems?: (ctx: AskCtx, ids: string[], cursor?: string) => Promise<SourceItem[]>;
+  /** Badge words, e.g. ["new email", "new emails"]. */
+  badge?: [one: string, many: string];
 };
 
 /** The backing service failed. The message is logged on the server only; the model and user get a fixed text. */

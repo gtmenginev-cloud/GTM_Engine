@@ -4,11 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Button } from '@/components/Button';
-import { ask, checkAskUpdates } from '@/lib/actions/ask';
-import type { Source } from '@/lib/ask/core';
-import { claimUnsummarised } from '@/lib/ask/seen';
-import type { UpdateItem } from '@/lib/ask/sources/types';
-import { SUMMARY_QUESTION } from '@/lib/mail/inbox-query';
+import { ask, type AskUpdates } from '@/lib/actions/ask';
+import { SUMMARY_QUESTION, type AskInput, type Source } from '@/lib/ask/core';
 import './AskPanel.css';
 
 export type AskContent = {
@@ -24,32 +21,38 @@ export type AskContent = {
 /** One question and its answer. Kept in Shell state so the conversation survives closing the panel. */
 export type AskTurn = { id: number; question: string; shown: string; answer?: string; used?: Source[]; read?: Source[]; notes?: string[]; error?: string };
 
-const REFRESH_MS = 30_000;
+/** One automatic summary of new emails and platform updates, prepared by Shell when the panel opens (D47). */
+export type SummaryRequest = { summarise: NonNullable<AskInput['summarise']>; shown: string };
+
 const HISTORY_TURNS = 6;
 
 /**
- * Ask (DECISIONS D45): one panel for questions about the whole platform and, for allowed operators, the test mailbox.
- * Answers come from read-only tools; Ask never sends or changes anything. With `mail`, it lists labelled test email,
- * checks every 30 s while open, and summarises each new email once per browser.
+ * Ask (DECISIONS D45, D47): one panel for questions about the whole platform and, for allowed operators, email.
+ * Answers come from read-only tools; Ask never sends or changes anything. Shell checks for updates every 30 s and
+ * hands this panel the lists and, on open, one summary request for items not summarised yet.
  */
-export function AskPanel({ content, onClose, mail, turns, setTurns }: {
+export function AskPanel({ content, onClose, mail, turns, setTurns, updates, updateError, checkedAt, summary, onSummaryTaken }: {
   content: AskContent;
   onClose: () => void;
   /** Email is on for this account (operate role + emailChatAllowed). The server checks again on every call. */
   mail: boolean;
   turns: AskTurn[];
   setTurns: Dispatch<SetStateAction<AskTurn[]>>;
+  updates: AskUpdates['sources'] | null;
+  updateError: string | null;
+  checkedAt: string | null;
+  summary: SummaryRequest | null;
+  onSummaryTaken: () => void;
 }) {
   const path = usePathname();
   const [q, setQ] = useState('');
-  const [mails, setMails] = useState<UpdateItem[] | null>(null);
-  const [mailError, setMailError] = useState<string | null>(null);
-  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const mailUpdates = updates?.find((u) => u.name === 'gmail');
+  const platform = updates?.find((u) => u.name === 'platform');
   /** One model call at a time; derived from the turns so it survives closing and reopening the panel. */
   const pending = turns.some((t) => !t.answer && !t.error);
   const busy = useRef(false);
 
-  const send = async (question: string, opts: { onlyMailIds?: string[]; shown?: string } = {}) => {
+  const send = async (question: string, opts: { summarise?: SummaryRequest['summarise']; shown?: string } = {}) => {
     if (busy.current || pending) return;
     busy.current = true;
     const id = Date.now() + Math.random();
@@ -57,7 +60,7 @@ export function AskPanel({ content, onClose, mail, turns, setTurns }: {
     setTurns((t) => [...t, { id, question, shown: opts.shown ?? question }]);
     const finish = (patch: Partial<AskTurn>) => setTurns((t) => t.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     try {
-      const r = await ask({ question, path, history, onlyMailIds: opts.onlyMailIds });
+      const r = await ask({ question, path, history, summarise: opts.summarise });
       finish(r.ok ? r.result : { error: r.error });
     } catch {
       finish({ error: 'The question could not be sent. Try again.' });
@@ -66,51 +69,13 @@ export function AskPanel({ content, onClose, mail, turns, setTurns }: {
     }
   };
 
-  // Email list: checks while the panel is open and the tab visible. Both flags belong to this effect run: React
-  // Strict Mode mounts twice in development, and a shared flag dropped the first load (fixed in 157b205).
+  // The summary Shell prepared on open: one model call for new emails and platform updates, after any pending question.
   useEffect(() => {
-    if (!mail) return;
-    let stopped = false;
-    let loading = false;
-    const refresh = async () => {
-      if (loading || document.visibilityState !== 'visible') return;
-      loading = true;
-      try {
-        const r = await checkAskUpdates();
-        if (stopped) return;
-        if (!r.ok) return setMailError(r.error);
-        const src = r.result.sources[0];
-        if (!src) return;
-        if (src.error) setMailError(src.error);
-        else {
-          setMails(src.items);
-          setMailError(null);
-          setCheckedAt(new Date().toLocaleTimeString());
-        }
-      } catch {
-        if (!stopped) setMailError('Could not check for new email. Retrying.');
-      } finally {
-        loading = false;
-      }
-    };
-    void refresh();
-    const timer = setInterval(refresh, REFRESH_MS);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [mail]);
-
-  // Summarise email no tab has summarised yet. Runs again after a question finishes, so nothing is skipped.
-  useEffect(() => {
-    if (pending || busy.current || !mails?.length) return;
-    const fresh = claimUnsummarised(window.localStorage, mails.map((m) => m.id));
-    if (!fresh.length) return;
-    void send(SUMMARY_QUESTION, { onlyMailIds: fresh, shown: `Summary of ${fresh.length} new email${fresh.length === 1 ? '' : 's'}` });
+    if (!summary || pending || busy.current) return;
+    onSummaryTaken();
+    void send(SUMMARY_QUESTION, { summarise: summary.summarise, shown: summary.shown });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mails, pending]);
+  }, [summary, pending]);
 
   return (
     <aside aria-label="Ask" className="ask">
@@ -122,32 +87,42 @@ export function AskPanel({ content, onClose, mail, turns, setTurns }: {
         <button type="button" className="ask__close" aria-label="Close Ask" onClick={onClose}>×</button>
       </div>
       <div className="ask__body">
+        <div className="muted-sm">{checkedAt ? `Updates last checked ${checkedAt}; checked every 30 seconds while this tab is open.` : 'Checking for updates…'}</div>
+        {updateError && <div role="alert" className="tag tag--danger ask__error">{updateError}</div>}
         {mail && (
           <section className="ask__mail" aria-label="Email">
-            <div className="muted-sm">
-              {checkedAt ? `Email last checked ${checkedAt}; checks every 30 seconds.` : 'Checking email…'} Reads only emails with the test label
-              (default <strong>gtm-test</strong>). Label synthetic data only: the Gemini free tier may use it to improve Google products.
-            </div>
-            {mailError && <div role="alert" className="tag tag--danger ask__error">{mailError}</div>}
-            {mails?.length === 0 && <div className="muted-sm">No labelled emails yet.</div>}
-            {!!mails?.length && (
+            {mailUpdates?.notice && <div className="muted-sm">{mailUpdates.notice}</div>}
+            {mailUpdates?.error && <div role="alert" className="tag tag--danger ask__error">{mailUpdates.error}</div>}
+            {mailUpdates && !mailUpdates.error && !mailUpdates.items.length && <div className="muted-sm">No emails yet.</div>}
+            {!!mailUpdates?.items.length && (
               <details open>
-                <summary className="ask__label">Latest emails ({mails.length})</summary>
+                <summary className="ask__label">Latest emails ({mailUpdates.items.length})</summary>
                 <ul className="ask__maillist">
-                  {mails.map((m) => (
+                  {mailUpdates.items.map((m) => (
                     <li key={m.id}>
-                      <details>
-                        <summary>
-                          <strong>{m.title}</strong>
-                          <span className="muted-sm">{m.subtitle} · {new Date(m.at).toLocaleString()}</span>
-                        </summary>
-                        {m.text && <p className="ask__mailtext">{m.text}</p>}
-                      </details>
+                      <strong>{m.title}</strong>
+                      <span className="muted-sm">{m.subtitle} · {new Date(m.at).toLocaleString()}</span>
                     </li>
                   ))}
                 </ul>
               </details>
             )}
+          </section>
+        )}
+        {platform?.error && <div role="alert" className="tag tag--danger ask__error">{platform.error}</div>}
+        {!!platform?.items.length && (
+          <section className="ask__mail" aria-label="Platform updates">
+            <details open>
+              <summary className="ask__label">New platform updates ({platform.items.length})</summary>
+              <ul className="ask__maillist">
+                {platform.items.map((u) => (
+                  <li key={u.id}>
+                    {u.href ? <Link href={u.href}><strong>{u.title}</strong></Link> : <strong>{u.title}</strong>}
+                    <span className="muted-sm">{u.subtitle} · {new Date(u.at).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
         )}
         {!turns.length && content.question && <button type="button" className="ask__action" onClick={() => void send(content.question)}>{content.question}</button>}

@@ -43,7 +43,7 @@
 .ask__maillist { list-style: none; margin: 8px 0 0; padding: 0; max-height: 30vh; overflow: auto; }
 .ask__maillist li { border-top: 1px solid var(--color-border); padding: 10px 0; }
 .ask__maillist summary { cursor: pointer; overflow-wrap: anywhere; font-size: 13px; }
-.ask__maillist summary span { display: block; }
+.ask__maillist summary span, .ask__maillist li > span { display: block; }
 .ask__mailtext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 .ask__turns { display: flex; flex-direction: column; gap: 14px; }
 .ask__turn { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }

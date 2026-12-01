@@ -31,3 +31,18 @@ test('email chat access: switch, allowlist, shared demo accounts', () => {
   assert.equal(emailChatAllowed(listed, null), false);
   assert.equal(emailChatAllowed({ ...listed, EMAIL_CHAT_ENABLED: 'false' }, me), false);
 });
+
+test('mail scope: label by default; inbox only with GEMINI_PAID=true, otherwise label with a reason', async () => {
+  const { resolveMailScope, listParams, scopeNotice } = await import('../../lib/mail/inbox-query');
+  assert.deepEqual(resolveMailScope({}), { scope: 'label', label: 'gtm-test' });
+  const fallback = resolveMailScope({ GMAIL_CHAT_SCOPE: 'inbox' });
+  assert.equal(fallback.scope, 'label');
+  assert.match(fallback.reason!, /GEMINI_PAID=true/);
+  assert.equal(resolveMailScope({ GMAIL_CHAT_SCOPE: 'inbox', GEMINI_PAID: 'yes' }).scope, 'label');
+  assert.equal(resolveMailScope({ GMAIL_CHAT_SCOPE: 'inbox', GEMINI_PAID: 'true' }).scope, 'inbox');
+  assert.match(resolveMailScope({ GMAIL_CHAT_SCOPE: 'everything' }).reason!, /must be "label" or "inbox"/);
+  assert.match(scopeNotice(fallback), /GEMINI_PAID=true.*synthetic data only/s);
+
+  assert.equal(listParams('inbox', 'L3').toString(), 'labelIds=INBOX&maxResults=10&includeSpamTrash=false');
+  assert.equal(listParams('label', 'L3').toString(), 'labelIds=L3&maxResults=10&includeSpamTrash=false');
+});

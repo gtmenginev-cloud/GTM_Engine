@@ -1,13 +1,37 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Btn, PageTitle, Pill, S } from '@/components/design';
 import { NewAccountButton } from '@/components/crm/NewAccount';
-import { can } from '@/lib/auth/roles';
+import { can, type Role } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
 import { accountPath, routes } from '@/lib/routes';
 
 export const metadata = { title: 'Accounts · GTM Engine' };
-const VIEWS = ['All', 'Target', 'Engaged', 'Open opportunity', 'Current client', 'Past client', 'Excluded'];
+/** Sub-tabs (CRM redesign spec, 2 Dec): sellers land on their clients; outbound targets live in their own tagged tab. */
+const TABS: { key: string; label: string; tag?: string }[] = [
+  { key: 'Current client', label: 'Current clients' },
+  { key: 'Open opportunity', label: 'Open opportunities' },
+  { key: 'Engaged', label: 'Engaged' },
+  { key: 'Past client', label: 'Past clients' },
+  { key: 'Target', label: 'Targeted', tag: 'Outbound' },
+];
+const MORE = ['Excluded', 'All'];
+const VIEWS = [...TABS.map((t) => t.key), ...MORE];
+type Col = 'Account' | 'Lifecycle' | 'Offering' | 'Tier' | 'Owner' | 'Lock' | 'Last touch' | 'Source' | 'Data';
+/** At most 7 columns per tab so the table fits without scrolling sideways. */
+const COLS: Record<string, Col[]> = {
+  'Current client': ['Account', 'Offering', 'Owner', 'Last touch', 'Data'],
+  'Open opportunity': ['Account', 'Offering', 'Owner', 'Last touch', 'Lock'],
+  Engaged: ['Account', 'Offering', 'Owner', 'Last touch', 'Source'],
+  'Past client': ['Account', 'Offering', 'Owner', 'Last touch', 'Data'],
+  Target: ['Account', 'Offering', 'Tier', 'Lock', 'Source', 'Data'],
+  Excluded: ['Account', 'Tier', 'Lock', 'Source', 'Data'],
+  All: ['Account', 'Lifecycle', 'Offering', 'Tier', 'Owner', 'Last touch', 'Source'],
+};
+/** Default tab by role: sellers their clients, campaigns/outbound the targets, leadership and managers the open opportunities. */
+const defaultTab = (roles: readonly Role[]) =>
+  roles.includes('seller') ? 'Current client' : roles.includes('campaigns') ? 'Target' : 'Open opportunity';
 const LIFE_TONE: Record<string, string> = { 'Open opportunity': 'primary', Engaged: 'primary', 'Current client': 'success', 'Past client': 'warning', Target: 'neutral', Excluded: 'danger', Lost: 'neutral', Partner: 'neutral', Competitor: 'danger' };
 const ago = (iso: string | null) => {
   if (!iso) return 'Never';
@@ -20,7 +44,8 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
   const user = await requireUser();
   const sp = await props.searchParams;
   const q = typeof sp.q === 'string' ? sp.q : '';
-  const lifecycle = typeof sp.lifecycle === 'string' ? sp.lifecycle : 'All';
+  const lifecycle = typeof sp.lifecycle === 'string' && VIEWS.includes(sp.lifecycle) ? sp.lifecycle : defaultTab(user.roles);
+  const cols = COLS[lifecycle] ?? COLS.All;
   const page = Math.max(1, Number(sp.page ?? 1));
   const db = await createClient();
   let query = db.from('accounts').select('id, name, domain, industry, employees, region, country, lifecycle, tier, source, owner_user_id, revenue_source_kind, updated_at, account_locks(lock_type, held_by, until)', { count: 'exact' })
@@ -34,7 +59,7 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
   const [{ data: acts }, { data: ca }, { data: deals }, { data: bill }, { data: verified }] = await Promise.all([
     ids.length ? db.from('activities').select('account_id, kind, direction, occurred_at').in('account_id', ids).order('occurred_at', { ascending: false }) : Promise.resolve({ data: [] as never[] }),
     ids.length ? db.from('campaign_accounts').select('account_id, campaigns(offers(name))').in('account_id', ids) : Promise.resolve({ data: [] as never[] }),
-    ids.length ? db.from('deals').select('account_id, offers(name)').in('account_id', ids) : Promise.resolve({ data: [] as never[] }),
+    ids.length ? db.from('deals').select('account_id, owner_user_id, offers(name)').in('account_id', ids) : Promise.resolve({ data: [] as never[] }),
     ids.length ? db.from('billing_records').select('account_id, period').in('account_id', ids).order('period', { ascending: false }) : Promise.resolve({ data: [] as never[] }),
     ids.length ? db.from('people').select('account_id, enriched_at').in('account_id', ids).eq('email_status', 'verified') : Promise.resolve({ data: [] as never[] }),
   ]);
@@ -49,18 +74,28 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
       <PageTitle title="Accounts" sub={`${(all ?? []).length} accounts · ${verifiedPct}% verified on this page · updates itself from email, calendar, billing, enrichment and site visits`}
         actions={can.operate(user.roles) ? <><Btn href={routes.outboundProspect}>Import</Btn><Btn disabled>{`Merge ${dupes} duplicates`}</Btn><NewAccountButton /></> : null} />
       <form method="get" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: -4 }}>
-        {VIEWS.map((v) => (
-          <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} aria-current={v === lifecycle ? 'page' : undefined}
-            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, padding: '0 12px', borderRadius: 5, font: '600 13px Inter,sans-serif', background: v === lifecycle ? '#eef0ff' : '#f4f5f8', color: v === lifecycle ? '#2530b0' : '#4f566b' }}>
-            {v} <span style={{ fontWeight: 500, marginLeft: 6 }}>{v === 'All' ? (all ?? []).length : counts[v] ?? 0}</span>
-          </Link>
-        ))}
+        <nav aria-label="Account views" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid rgba(60,66,87,.12)', flex: '1 1 auto' }}>
+          {TABS.map((t) => (
+            <Link key={t.key} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: t.key })}`} aria-current={t.key === lifecycle ? 'page' : undefined}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', font: '600 13px Inter,sans-serif', borderBottom: t.key === lifecycle ? '2px solid #505cfd' : '2px solid transparent', color: t.key === lifecycle ? '#2530b0' : '#4f566b' }}>
+              {t.label} <span style={{ fontWeight: 500, color: '#68737d' }}>{counts[t.key] ?? 0}</span>
+              {t.tag && <Pill tone="warning" style={{ fontSize: 11 }}>{t.tag}</Pill>}
+            </Link>
+          ))}
+        </nav>
+        <span style={{ display: 'inline-flex', gap: 10, fontSize: 12 }}>
+          {MORE.map((v) => (
+            <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} aria-current={v === lifecycle ? 'page' : undefined} style={{ color: v === lifecycle ? '#2530b0' : '#68737d', fontWeight: v === lifecycle ? 600 : 400 }}>
+              {v} {v === 'All' ? (all ?? []).length : counts[v] ?? 0}
+            </Link>
+          ))}
+        </span>
         <input type="hidden" name="lifecycle" value={lifecycle} />
         <input className="input" name="q" defaultValue={q} placeholder="Filter by name or domain" style={{ maxWidth: 220, marginLeft: 'auto' }} aria-label="Filter accounts" />
       </form>
       <div className="card" style={{ ...S.card, overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1000 }}>
-          <thead><tr>{['Account', 'Lifecycle', 'Offering interest', 'Tier', 'Owner', 'Lock', 'Last touch', 'Source', 'Data'].map((h) => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr>{cols.map((h) => <th key={h} style={S.th}>{h === 'Offering' ? 'Offering interest' : h}</th>)}</tr></thead>
           <tbody>
             {(data ?? []).map((a) => {
               const lock = ([] as { lock_type: string; held_by: string | null; until: string | null }[]).concat((a.account_locks ?? []) as never).find((l) => l.lock_type !== 'none' && (!l.until || new Date(l.until) > new Date()));
@@ -77,19 +112,20 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
                 : a.lifecycle === 'Excluded' && (a.employees ?? 0) < 50 ? { t: 'Too small', c: '#945b00' }
                 : a.revenue_source_kind === 'apollo' ? { t: 'Revenue unconfirmed', c: '#945b00' }
                 : ver ? { t: `Verified ${ago(ver).toLowerCase()}`, c: '#156b42' } : { t: 'Not verified', c: '#68737d' };
-              return (
-                <tr key={a.id}>
-                  <td style={S.td}><Link href={accountPath(a.id)} style={{ fontWeight: 600 }}>{a.name}</Link><div style={{ ...S.muted, fontSize: 12 }}>{a.industry} · {a.employees ?? '?'} · {a.country === 'United States' ? 'US' : a.country === 'United Kingdom' ? 'UK' : a.country ?? a.region}</div></td>
-                  <td style={S.td}><Pill tone={LIFE_TONE[a.lifecycle] ?? 'neutral'}>{a.lifecycle}</Pill></td>
-                  <td style={S.td}>{offers.join(', ') || '-'}</td>
-                  <td style={S.td}>{a.tier ?? '-'}</td>
-                  <td style={S.td}>{profiles?.find((p) => p.user_id === a.owner_user_id)?.full_name?.split(' ')[0] ?? (lock?.lock_type === 'partner' ? lock.held_by : '-')}</td>
-                  <td style={{ ...S.td, fontWeight: lockText === 'None' ? 400 : 600, color: lockText === 'None' ? '#3c4257' : '#945b00' }}>{lockText}</td>
-                  <td style={S.td}>{last ? `${last.kind === 'meeting' ? 'Meeting' : last.kind === 'email' ? 'Email' : last.kind.charAt(0).toUpperCase() + last.kind.slice(1)} ${ago(last.occurred_at).toLowerCase()}` : 'Never'}</td>
-                  <td style={S.td}>{a.source === 'seed' ? 'Import' : a.source}</td>
-                  <td style={{ ...S.td, color: data2.c }}>{data2.t}</td>
-                </tr>
-              );
+              const dealOwner = ((deals ?? []) as { account_id: string; owner_user_id: string | null }[]).find((x) => x.account_id === a.id && x.owner_user_id)?.owner_user_id;
+              const ownerId = a.owner_user_id ?? dealOwner ?? null;
+              const cell: Record<Col, ReactNode> = {
+                Account: <td key="Account" style={S.td}><Link href={accountPath(a.id)} style={{ fontWeight: 600 }}>{a.name}</Link><div style={{ ...S.muted, fontSize: 12 }}>{a.industry} · {a.employees ?? '?'} · {a.country === 'United States' ? 'US' : a.country === 'United Kingdom' ? 'UK' : a.country ?? a.region}</div></td>,
+                Lifecycle: <td key="Lifecycle" style={S.td}><Pill tone={LIFE_TONE[a.lifecycle] ?? 'neutral'}>{a.lifecycle}</Pill></td>,
+                Offering: <td key="Offering" style={S.td}>{offers.join(', ') || '-'}</td>,
+                Tier: <td key="Tier" style={S.td}>{a.tier ?? '-'}</td>,
+                Owner: <td key="Owner" style={S.td}>{profiles?.find((p) => p.user_id === ownerId)?.full_name?.split(' ')[0] ?? (lock?.lock_type === 'partner' ? lock.held_by : 'Unassigned')}</td>,
+                Lock: <td key="Lock" style={{ ...S.td, fontWeight: lockText === 'None' ? 400 : 600, color: lockText === 'None' ? '#3c4257' : '#945b00' }}>{lockText}</td>,
+                'Last touch': <td key="Last touch" style={S.td}>{last ? `${last.kind === 'meeting' ? 'Meeting' : last.kind === 'email' ? 'Email' : last.kind.charAt(0).toUpperCase() + last.kind.slice(1)} ${ago(last.occurred_at).toLowerCase()}` : 'Never'}</td>,
+                Source: <td key="Source" style={S.td}>{a.source === 'seed' ? 'Import' : a.source}</td>,
+                Data: <td key="Data" style={{ ...S.td, color: data2.c }}>{data2.t}</td>,
+              };
+              return <tr key={a.id}>{cols.map((c) => cell[c])}</tr>;
             })}
           </tbody>
         </table>

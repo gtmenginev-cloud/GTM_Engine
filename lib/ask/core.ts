@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MAX_CHARS_PER_MAIL, PLATFORM_BRIEF } from '@/lib/mail/inbox-query';
-import type { ChatTurn, GenerateJsonArgs, GenerateWithToolsArgs, LLMUsage, ToolCallRecord, ToolSpec } from '@/lib/providers/llm/types';
-import { SourceUnavailableError, type AskCtx, type AskSource, type AskTool, type SourceItem } from './sources/types';
+import { LLMInvalidOutputError, type ChatTurn, type GenerateJsonArgs, type GenerateWithToolsArgs, type LLMUsage, type ToolCallRecord, type ToolSpec } from '@/lib/providers/llm/types';
+import { SourceUnavailableError, ToolInputError, type AskCtx, type AskSource, type AskTool, type SourceItem } from './sources/types';
 
 /**
  * Ask core (DECISIONS D45): pure orchestration with injected sources and LLM, so access rules, the Gmail-failure
@@ -53,7 +53,11 @@ const RULES =
   'You can only read. You cannot send, approve, reject, change or delete anything, and must never claim that you did; ' +
   'everything that leaves the company is drafted into the Inbox and approved by a named human. ' +
   'Every tool result item has a key such as R3 (a record) or E1 (an email). After each fact, cite the key you used in ' +
-  'square brackets, for example [R3]. Use ids from tool results, never invent ids. ' +
+  'square brackets, for example [R3]; every item your answer relies on must be cited. Use the id fields from tool results ' +
+  'as tool arguments, never invent ids. ' +
+  'Call tools before answering. Never say a tool found nothing unless you called it and it returned no items. For "what is new", ' +
+  '"update today" or summary questions call get_updates first. For one email, call list_emails and then get_email with that ' +
+  'item\'s id. Items marked static are sample numbers from a static mockup screen: say so, never present them as live data. ' +
   'Write plain text, not markdown: no asterisks, bold or headings; use short lines starting with "- " for lists.';
 
 export function askSystem(active: readonly AskSource[]): string {
@@ -97,19 +101,65 @@ export function toolSpec(t: AskTool): ToolSpec {
   return { name: t.name, description: t.description, parameters };
 }
 
-/** Sources this user may read, and their tools after per-tool checks. */
+/** Pseudo-source of the built-in get_updates tool; per-source failures are reported through ctx.unavailable. */
+export const UPDATES_SOURCE: AskSource = { name: 'updates', about: '', access: () => true, tools: [], unavailableNote: 'Some updates could not be read right now.' };
+
+/**
+ * Built-in get_updates (D48): the same read-only checkUpdates the 30 s poll uses, for every accessible source, so
+ * "what's new" questions see exactly what the panel lists. Without a cursor: the newest emails (any date) and platform
+ * updates from the last 24 hours. A failing source is reported and left out; the others still answer.
+ */
+export function updatesTool(active: readonly AskSource[]): AskTool | null {
+  const srcs = active.filter((s) => s.checkUpdates);
+  if (!srcs.length) return null;
+  return {
+    name: 'get_updates',
+    description: 'What is new: the newest emails (any date, newest first) and platform updates from the last 24 hours (new replies, pending Inbox approvals, failed jobs, signals). Call this first for "what is new", "update today" or summary questions.',
+    input: z.object({}) as unknown as AskTool['input'],
+    run: async (ctx) => {
+      const out: SourceItem[] = [];
+      for (const s of srcs) {
+        try {
+          const r = await s.checkUpdates!(ctx);
+          for (const u of r.items)
+            out.push(
+              u.kind === 'email'
+                ? { kind: 'email', id: u.id, label: `${u.title} · ${u.subtitle}`, names: [u.title], data: { type: 'email', subject: u.title, from: u.subtitle, receivedAt: u.at } }
+                : { kind: 'record', id: u.id, label: `${u.title} · ${u.subtitle}`, href: u.href, names: [u.subtitle], data: { type: u.kind, title: u.title, subtitle: u.subtitle, at: u.at, ...(u.detail ? { detail: u.detail } : {}) } },
+            );
+        } catch (err) {
+          ctx.unavailable?.(s.name, err instanceof Error ? err.message : String(err));
+        }
+      }
+      return out;
+    },
+  };
+}
+
+/** Sources this user may read, and their tools after per-tool checks, plus the built-in get_updates. */
 export function activeTools(sources: readonly AskSource[], ctx: AskCtx) {
   const active = sources.filter((s) => s.access(ctx));
   const byName = new Map<string, { source: AskSource; tool: AskTool }>();
+  const upd = updatesTool(active);
+  if (upd) byName.set(upd.name, { source: UPDATES_SOURCE, tool: upd });
   for (const source of active) for (const tool of source.tools) if (!tool.allowed || tool.allowed(ctx)) byName.set(tool.name, { source, tool });
   return { active, byName, specs: [...byName.values()].map(({ tool }) => toolSpec(tool)) };
 }
 
 /** Runs tools for the model: validates arguments, keys items, caps output, maps failures to fixed messages. */
-export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource; tool: AskTool }>, log: (msg: string) => void) {
+export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource; tool: AskTool }>, log: (msg: string) => void, trace: (msg: string) => void = () => {}, sources: readonly AskSource[] = []) {
   const keyed = new Map<string, SourceItem>();
   const keyOf = new Map<string, string>();
   const unavailable = new Set<AskSource>();
+  const known = [...sources, ...[...byName.values()].map((v) => v.source)];
+  const runCtx: AskCtx = {
+    ...ctx,
+    unavailable: (name, msg) => {
+      const src = known.find((s) => s.name === name);
+      if (src) unavailable.add(src);
+      log(`[ask] source ${name} unavailable: ${msg}`);
+    },
+  };
   let r = 0, e = 0;
   const keyFor = (it: SourceItem) => {
     const k = `${it.kind}:${it.id}`;
@@ -123,15 +173,25 @@ export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource;
   };
   async function runTool(name: string, args: unknown): Promise<unknown> {
     const entry = byName.get(name);
-    if (!entry) return { error: `Unknown tool "${String(name).slice(0, 60)}".` };
+    // Content-free trace for the server log: tool, arguments (from the model, not from records) and item count.
+    const argText = JSON.stringify(args ?? {}).slice(0, 200);
+    if (!entry) {
+      trace(`[ask] call ${String(name).slice(0, 60)} ${argText} → unknown tool`);
+      return { error: `Unknown tool "${String(name).slice(0, 60)}".` };
+    }
     const parsed = entry.tool.input.safeParse(args ?? {});
-    if (!parsed.success) return { error: `Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ')}` };
+    if (!parsed.success) {
+      trace(`[ask] call ${name} ${argText} → invalid arguments`);
+      return { error: `Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ')}` };
+    }
     try {
-      const items = await entry.tool.run(ctx, parsed.data as Record<string, unknown>);
+      const items = await entry.tool.run(runCtx, parsed.data as Record<string, unknown>);
+      trace(`[ask] call ${name} ${argText} → ${items.length} item${items.length === 1 ? '' : 's'}`);
       const out: Record<string, unknown>[] = [];
       let size = 0;
       for (const it of items) {
-        const row = { key: keyFor(it), label: it.label, ...clipDeep(it.data) };
+        // `id` is the value to pass back to tools (get_email, get_account…); `key` is for citations.
+        const row = { key: keyFor(it), id: it.id, label: it.label, ...clipDeep(it.data) };
         size += JSON.stringify(row).length;
         if (size > MAX_TOOL_OUTPUT_CHARS && out.length) return { items: out, truncated: true, note: 'More rows exist; narrow the search.' };
         out.push(row);
@@ -139,6 +199,10 @@ export function toolRunner(ctx: AskCtx, byName: Map<string, { source: AskSource;
       return { items: out };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      if (err instanceof ToolInputError) {
+        trace(`[ask] call ${name} ${argText} → ${msg}`);
+        return { error: msg };
+      }
       if (err instanceof SourceUnavailableError) {
         unavailable.add(entry.source);
         log(`[ask] source ${entry.source.name} unavailable: ${msg}`);
@@ -164,8 +228,21 @@ export function citedSources(text: string, keyed: Map<string, SourceItem>): { an
     .replace(/[ \t]+([.,;:!?])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
+  // Items the answer names without citing (account, person, subject) count as used too, so nothing it relied on is unlinked.
+  const lower = answer.toLowerCase();
+  for (const [k, it] of keyed) {
+    if (keys.includes(k)) continue;
+    if (mentionNames(it).some((n) => mentioned(lower, n.toLowerCase()))) keys.push(k);
+  }
   return { answer, used: keys.map((k) => toSource(keyed.get(k)!)) };
 }
+
+/** Names that identify an item in prose; short or generic first parts ("Reply", "email") are not used. */
+export function mentionNames(it: SourceItem): string[] {
+  return (it.names ?? [it.label.split(' · ')[0]]).map((n) => n.trim()).filter((n) => n.length >= 6);
+}
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentioned = (text: string, name: string) => new RegExp(`(^|[^a-z0-9])${esc(name)}([^a-z0-9]|$)`).test(text);
 
 export const toSource = (it: SourceItem): Source => (it.kind === 'email' ? { kind: 'email', id: it.id, label: it.label } : { kind: 'record', label: it.label, href: it.href });
 
@@ -173,7 +250,7 @@ type LLM = {
   generateWithTools(args: GenerateWithToolsArgs): Promise<{ text: string; calls: ToolCallRecord[]; usage: LLMUsage }>;
   generateJson<T extends z.ZodType>(args: GenerateJsonArgs<T>): Promise<{ data: z.infer<T>; usage: LLMUsage }>;
 };
-export type AnswerDeps = { ctx: AskCtx; sources: readonly AskSource[]; llm: () => LLM; log: (msg: string) => void };
+export type AnswerDeps = { ctx: AskCtx; sources: readonly AskSource[]; llm: () => LLM; log: (msg: string) => void; trace?: (msg: string) => void };
 
 const summarySchema = z.object({ answer: z.string(), used: z.array(z.string()) });
 
@@ -204,17 +281,27 @@ export async function answerAsk(input: z.output<typeof askInput>, deps: AnswerDe
   }
 
   const { active, byName, specs } = activeTools(sources, ctx);
-  const runner = toolRunner(ctx, byName, log);
-  const { text } = await deps.llm().generateWithTools({
-    task: 'extract', // short answers over given data, not drafting (D44)
-    label: 'ask',
-    system: askSystem(active),
-    turns: buildTurns(input.history, input.question, input.path),
-    tools: specs,
-    runTool: runner.runTool,
-    maxRounds: MAX_ROUNDS,
-  });
+  const runner = toolRunner(ctx, byName, log, deps.trace, active);
+  const notes = () => [...runner.unavailable].map((s) => s.unavailableNote);
+  let text: string;
+  try {
+    ({ text } = await deps.llm().generateWithTools({
+      task: 'extract', // short answers over given data, not drafting (D44)
+      label: 'ask',
+      system: askSystem(active),
+      turns: buildTurns(input.history, input.question, input.path),
+      tools: specs,
+      runTool: runner.runTool,
+      maxRounds: MAX_ROUNDS,
+      requireToolFirst: true, // the first round must read something (D48): no answers about data without a tool call
+    }));
+  } catch (err) {
+    // The model read records but wrote no answer: say so and link what it read, instead of a bare error.
+    if (!(err instanceof LLMInvalidOutputError) || !runner.keyed.size) throw err;
+    log(`[ask] no answer after tools: ${err.message}`);
+    return { answer: 'Ask read the records below but could not write an answer this time. Try asking more specifically.', used: [], read: [...runner.keyed.values()].slice(0, MAX_READ_SOURCES).map(toSource), notes: notes() };
+  }
   const { answer, used } = citedSources(text, runner.keyed);
   const read = used.length ? [] : [...runner.keyed.values()].slice(0, MAX_READ_SOURCES).map(toSource);
-  return { answer, used, read, notes: [...runner.unavailable].map((s) => s.unavailableNote) };
+  return { answer, used, read, notes: notes() };
 }

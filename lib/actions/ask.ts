@@ -57,6 +57,7 @@ export async function ask(input: AskInput): Promise<Result<AskAnswer>> {
       // Budget checks run inside every model call; the meter writes with the service role (spend_ledger is admin-only).
       llm: () => getLLM({ db: createAdminClient(), hardCap: true }),
       log: (m) => console.error(m),
+      trace: (m) => console.info(m),
     });
     return { ok: true, result };
   } catch (e) {

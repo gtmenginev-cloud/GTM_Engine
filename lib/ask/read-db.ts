@@ -43,6 +43,7 @@ export const READ_ALLOW: Record<string, readonly string[]> = {
   sequence_steps: ['sequence_id', 'step_order', 'channel', 'day_offset', 'template'],
   sequence_enrollments: ['person_id', 'sequence_id', 'current_step', 'status', 'paused_until'],
   profiles: ['user_id', 'full_name', 'title'],
+  referrals: ['account_id', 'person_id', 'referrer_type', 'status', 'sourced_or_influenced'],
 };
 
 export class ReadDbError extends Error {}

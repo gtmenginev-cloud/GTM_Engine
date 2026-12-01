@@ -9,7 +9,8 @@ export type LoopCall = { id?: string; name: string; args: unknown };
 export type LoopStep = { text: string; calls: LoopCall[] };
 export type LoopResult = LoopCall & { response: { output: unknown } | { error: string } };
 export type LoopModel = {
-  next(toolsOn: boolean): Promise<LoopStep>;
+  /** `mustCall`: this call must return at least one tool call (provider "required"/ANY mode). */
+  next(toolsOn: boolean, mustCall?: boolean): Promise<LoopStep>;
   addResults(results: LoopResult[]): void;
 };
 
@@ -22,11 +23,12 @@ export async function runToolLoop(
   model: LoopModel,
   runTool: (name: string, args: unknown) => Promise<unknown>,
   maxRounds: number,
+  opts: { requireToolFirst?: boolean } = {},
 ): Promise<{ text: string; calls: ToolCallRecord[] }> {
   const calls: ToolCallRecord[] = [];
   for (let round = 0; ; round++) {
     const toolsOn = round < maxRounds;
-    const step = await model.next(toolsOn);
+    const step = await model.next(toolsOn, toolsOn && round === 0 && !!opts.requireToolFirst);
     if (!toolsOn || step.calls.length === 0) {
       const text = step.text.trim();
       if (!text) throw new ToolLoopError('The model returned no answer.');

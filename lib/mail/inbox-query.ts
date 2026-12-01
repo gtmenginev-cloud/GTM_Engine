@@ -69,9 +69,12 @@ export function scopeNotice(s: MailScope): string {
 
 /** What the assistant knows about the platform. Taken from the public README.md and docs/PRODUCT.md. */
 export const PLATFORM_BRIEF =
-  'GTM Engine is an AI-first go-to-market platform for Indexnine. It has four engines (Outbound, Inbound, Content, Referrals), ' +
-  'one approval Inbox, a CRM, a Brain of verified facts and an Ask assistant. The hackathon focus is the outbound research agent; ' +
-  'Inbound, Content and Referrals are mainly static roadmap screens. A named human approves everything that leaves the company. ' +
+  'GTM Engine is an AI-first go-to-market platform for Indexnine. Live, from the database: Outbound (campaigns, research, ' +
+  'the 7 gates, sequences, manual LinkedIn and call tasks), the approval Inbox, the CRM (accounts, people, deals, activities, ' +
+  'signals, referral records, data health), the Brain (offers, proof, ICPs, personas, competitors), the KPI funnel and the ' +
+  'Home task queue. Static mockups with sample numbers (roadmap, D42): the Inbound engine (inbound leads, concierge), Content ' +
+  'Studio (social and content posts) and the Referrals engine screen, plus the Content, Seller and Leadership Homes; their ' +
+  'numbers on Home and in the sidebar are samples, not live data. A named human approves everything that leaves the company. ' +
   'The KPI is Campaign-to-Qualified-Outcome Conversion. Offers: Managed Engineering, New Product Build, AI-First Testing, ' +
   'OutSystems and Legacy Exit, SNAP Platform, AI Readiness Assessment, One-KPI AI Program, AI Agents and Data.';
 

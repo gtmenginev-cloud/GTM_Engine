@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { can } from '@/lib/auth/roles';
+import { STATIC_ENGINE_HEALTH, STATIC_HOME, STATIC_INBOUND_LEADS } from '@/lib/demo/static-engines';
+import { loadCampaignTasks, loadCrmDataHealth } from '@/lib/home/campaign';
 import { loadKpi } from '@/lib/kpi/funnel';
 import { loadManualTasks } from '@/lib/outbound/tasks';
 import { accountPath, campaignPath, inboxItemPath, routes } from '@/lib/routes';
@@ -12,6 +14,8 @@ import type { AskCtx, AskSource, AskTool, SourceItem, UpdateItem, UpdateResult }
  * sequence_steps) and replies to handle; "updates" are the events log, signals, activities, replies and jobs.
  */
 export const DEFAULT_ROWS = 10;
+/** Said with every static-engine number, so Ask never presents sample data as live. */
+export const STATIC_NOTE = 'Static mockup (roadmap, D42): sample numbers shown on the screens, not live data.';
 export const MAX_ROWS = 25;
 const limit = z.number().int().min(1).max(MAX_ROWS).default(DEFAULT_ROWS).describe(`Rows to return, at most ${MAX_ROWS}.`);
 const id = (what: string) => z.string().uuid().describe(`${what} id (uuid) from an earlier tool result.`);
@@ -256,6 +260,46 @@ const tools: AskTool[] = [
     run: async ({ db }, i) => {
       const tasks = (await loadManualTasks(selectOnlyClient(db), 300)).slice(0, i.limit);
       return tasks.map((t) => record(t.id, `${t.channel} · ${t.p.full_name} · ${t.p.accounts?.name ?? ''}`, accountPath(t.p.account_id), { due: t.due.toISOString(), due_now: t.due <= new Date(), channel: t.channel, step: t.step, what: t.what, person: t.p.full_name, title: t.p.title, account: t.p.accounts?.name ?? null }));
+    },
+  }),
+  // Home, referrals and the static engines (what the Home cards and sidebar show) ------------------------------------
+  tool({
+    name: 'home_task_queue',
+    description: 'The Home task queue for the current user, exactly as the Campaign Home shows it: approvals waiting on them, replies to handle, LinkedIn steps due, research cells to review, and the sample inbound lead (marked static).',
+    input: z.object({}),
+    run: async ({ db, user }) =>
+      (await loadCampaignTasks(selectOnlyClient(db), user.id)).map((t, i) =>
+        record(`task:${i}:${t.type}`, `${t.type} · ${t.title}`, t.external ? undefined : t.href, { type: t.type, title: t.title, detail: t.sub, ...(t.static ? { static: true, note: STATIC_NOTE } : {}) }),
+      ),
+  }),
+  tool({
+    name: 'crm_data_health',
+    description: 'CRM data health as on the Campaign Home: possible duplicate accounts, contacts with bounced email, past clients, champions who changed jobs.',
+    input: z.object({}),
+    run: async ({ db }) => [record('crm-health', 'CRM data health', routes.crmAccounts, { ...(await loadCrmDataHealth(selectOnlyClient(db))) })],
+  }),
+  tool({
+    name: 'list_referrals',
+    description: 'Referral records in the CRM database (referrer type, status, account, person). The Referrals engine screen itself is a static mockup; use static_engines for its sample numbers.',
+    input: z.object({ status: text('Referral status.').optional(), limit }),
+    run: async ({ db }, i) => {
+      let q = db.select('referrals', 'id, referrer_type, status, sourced_or_influenced, created_at, account_id, accounts(name), people(full_name, title)');
+      if (i.status) q = q.eq('status', i.status);
+      return (await rows(q.order('created_at', { ascending: false }).limit(i.limit))).map((r) => record(r.id, `Referral · ${name(r.accounts) || 'account'} · ${r.status}`, r.account_id ? accountPath(r.account_id) : routes.referrals, r));
+    },
+  }),
+  tool({
+    name: 'static_engines',
+    description: 'Inbound leads, social and content posts, and the Referrals engine numbers shown on Home and in the sidebar. These engines are static mockups (roadmap, D42): this returns their sample numbers, marked static, plus how many post drafts really exist in the database.',
+    input: z.object({}),
+    run: async ({ db }) => {
+      const { count: posts } = await db.select('artifacts', 'id', { count: 'exact', head: true }).eq('kind', 'post');
+      const s = { static: true, note: STATIC_NOTE };
+      return [
+        record('static:inbound', 'Inbound (static mockup)', routes.inbound, { ...s, home_card: `Inbound leads ${STATIC_HOME.inboundLeadsCard.value} (${STATIC_HOME.inboundLeadsCard.note})`, sidebar_badge: STATIC_HOME.sidebarBadges.inbound, task_queue: STATIC_INBOUND_LEADS.map((l) => `${l.title} (${l.sub})`), manager_home: `${STATIC_ENGINE_HEALTH.inbound.value}, ${STATIC_ENGINE_HEALTH.inbound.note}` }),
+        record('static:content', 'Content and social (static mockup)', routes.contentStudio, { ...s, social_this_week: STATIC_HOME.socialThisWeek, manager_home: `${STATIC_ENGINE_HEALTH.content.value} ${STATIC_ENGINE_HEALTH.content.note}`, post_drafts_in_database: posts ?? 0 }),
+        record('static:referrals', 'Referrals engine (static mockup)', routes.referrals, { ...s, sidebar_badge: STATIC_HOME.sidebarBadges.referrals, manager_home: `${STATIC_ENGINE_HEALTH.referrals.value}, ${STATIC_ENGINE_HEALTH.referrals.note}`, see_also: 'list_referrals for referral records in the CRM database' }),
+      ];
     },
   }),
   // KPI, Brain, system ----------------------------------------------------------------------------------------------

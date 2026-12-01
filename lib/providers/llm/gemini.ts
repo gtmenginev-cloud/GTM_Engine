@@ -44,7 +44,7 @@ export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<G
   const declarations = args.tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters }));
   let attempt = 0;
   return {
-    async next(toolsOn) {
+    async next(toolsOn, mustCall) {
       attempt++;
       await hooks.before(estimateTokens(args.system.length + JSON.stringify(contents).length + (toolsOn ? JSON.stringify(declarations).length : 0)));
       const res = await models.generateContent({
@@ -56,7 +56,7 @@ export function geminiLoopModel(models: GenAiModels, model: string, args: Pick<G
           maxOutputTokens: 2048,
           ...(declarations.length && {
             tools: [{ functionDeclarations: declarations }],
-            toolConfig: { functionCallingConfig: { mode: toolsOn ? FunctionCallingConfigMode.AUTO : FunctionCallingConfigMode.NONE } },
+            toolConfig: { functionCallingConfig: { mode: !toolsOn ? FunctionCallingConfigMode.NONE : mustCall ? FunctionCallingConfigMode.ANY : FunctionCallingConfigMode.AUTO } },
           }),
         },
       });
@@ -97,7 +97,7 @@ export class GeminiProvider implements ToolCallingLLM {
       },
     });
     try {
-      const { text, calls } = await runToolLoop(loop, args.runTool, args.maxRounds);
+      const { text, calls } = await runToolLoop(loop, args.runTool, args.maxRounds, { requireToolFirst: args.requireToolFirst });
       return { text, calls, usage };
     } catch (e) {
       if (e instanceof ToolLoopError) throw new LLMInvalidOutputError(e.message, undefined);

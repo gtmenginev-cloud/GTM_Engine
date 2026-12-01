@@ -16,6 +16,8 @@ export type AskCtx = {
   env: Env;
   /** The screen the user is on, e.g. /crm/accounts/<id>. */
   path: string;
+  /** Set by the tool runner: a tool that reads several sources reports one that failed, without failing the rest. */
+  unavailable?: (source: string, message: string) => void;
 };
 
 /** One thing a tool returned. `data` goes to the model; `label` and `href` become the source chip. */
@@ -25,6 +27,8 @@ export type SourceItem = {
   label: string;
   href?: string;
   data: Record<string, unknown>;
+  /** Names an answer may use for this item (account, person, subject). Default: the label's first part. */
+  names?: string[];
 };
 
 export type AskTool = {
@@ -65,3 +69,5 @@ export type AskSource = {
 
 /** The backing service failed. The message is logged on the server only; the model and user get a fixed text. */
 export class SourceUnavailableError extends Error {}
+/** The model asked for something the tool cannot give (e.g. an unknown id). The message, written here, goes to the model. */
+export class ToolInputError extends Error {}

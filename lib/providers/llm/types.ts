@@ -30,6 +30,8 @@ export type GenerateWithToolsArgs = {
   runTool: (name: string, args: unknown) => Promise<unknown>;
   /** Tool rounds before a final answer is forced, so at most maxRounds + 1 model calls. */
   maxRounds: number;
+  /** The first model call must call at least one tool (it cannot answer before reading anything). */
+  requireToolFirst?: boolean;
   /** Short label for the spend ledger. */
   label: string;
   temperature?: number;

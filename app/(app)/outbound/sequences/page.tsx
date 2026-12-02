@@ -1,20 +1,24 @@
 import Link from 'next/link';
 import { Card, S } from '@/components/design';
-import { OutboundNav } from '@/components/outbound/OutboundNav';
+import { ErrorState } from '@/components/outbound/ws/bits';
+import { SequencesScreen } from '@/components/outbound/ws/SequencesScreen';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
+import { attempt, loadSequences } from '@/lib/outbound/workspace/loaders';
 import { campaignPath } from '@/lib/routes';
 
 export const metadata = { title: 'Sequences · GTM Engine' };
 
+/** Mock workspace first, then the campaign sequences that are really in the database. */
 export default async function SequencesPage() {
   await requireUser();
   const db = await createClient();
+  const mock = await attempt(loadSequences);
   const { data: seqs } = await db.from('sequences').select('id, name, campaign_id, campaigns(name), sequence_steps(step_order, channel, day_offset, template), sequence_enrollments(status)');
   return (
-    <main style={S.main}>
-      <h1 style={S.h1}>Outbound</h1>
-      <div style={{ marginTop: -6 }}><OutboundNav /></div>
+    <>
+      {mock.ok ? <SequencesScreen rows={mock.data} /> : <ErrorState message={mock.error} />}
+      <h2 className="section-title" style={{ marginTop: 12 }}>Campaign sequences (live database)</h2>
       {(seqs ?? []).map((s) => {
         const enr = (s.sequence_enrollments ?? []) as { status: string }[];
         return (
@@ -28,6 +32,6 @@ export default async function SequencesPage() {
         );
       })}
       {!seqs?.length && <p style={S.muted}>No sequences yet.</p>}
-    </main>
+    </>
   );
 }

@@ -1,7 +1,10 @@
 import 'server-only';
 import type { ApolloProvider } from './provider';
 
-export class ApolloNotConnectedError extends Error {
+/** A setup problem the screens explain in place. Next.js hides the text of other server errors in production. */
+export class ApolloSetupError extends Error {}
+
+export class ApolloNotConnectedError extends ApolloSetupError {
   constructor(hasKey: boolean) {
     super(
       hasKey

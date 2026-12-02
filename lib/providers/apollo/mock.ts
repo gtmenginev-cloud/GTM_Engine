@@ -6,6 +6,7 @@ import { jobsFor, newsFor } from './fixtures/signals';
 import { inRange, matchesLocation, matchesWords } from './match';
 import type { ApolloProvider } from './provider';
 import type { ApolloPagination, ApolloReportBucket, ApolloReportMetric, ApolloReportRequest, ApolloReportResponse } from './types';
+import { weekStart } from './week';
 
 /** MOCK: the fixture world, rebuilt once a day so relative dates stay current. Shared with the other mock sources. */
 let cache: { day: string; world: MockWorld } | null = null;
@@ -168,9 +169,3 @@ export class MockApolloProvider implements ApolloProvider {
   }
 }
 
-/** Monday of the week, as Apollo-style "YYYY-MM-DD". */
-export function weekStart(iso: string) {
-  const d = new Date(iso);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}

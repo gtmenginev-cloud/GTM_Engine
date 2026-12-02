@@ -108,19 +108,64 @@ each. 10. ESLint. 11. Smoke test. 12. Decisions, `.env.example`, report.
 
 ## 9. Acceptance checklist
 
-- [ ] `APOLLO_MODE` selects mock or live; live throws a clear not-connected error and makes no request
-- [ ] Apollo types use only documented field names
-- [ ] About 40 people and 15 companies in the ICP, all fictional, marked `MOCK:`
-- [ ] Research items carry source, confidence, fetched date and gate status; flagged items show the reason
-- [ ] The nine screens exist under `/outbound` with a sub-nav; the old screens still work
-- [ ] People: all nine filters, search, sort, pages, selection, column picker, saved searches, three bulk actions
-- [ ] Email and phone are masked until Reveal, which shows its credit cost
-- [ ] Companies: drawer with four tabs; blocked accounts show badge and reason
-- [ ] Sequences: stats, step editor (email, call, LinkedIn task, wait), enrolled contacts, per-step stats
-- [ ] Approvals: full card, approve, edit then approve, reject with a reason; replies show the original beside the draft
-- [ ] Approve sends nothing and says so; the kill switch is in the Outbound header
-- [ ] Replies, Tasks and Analytics work as described
-- [ ] Every screen has loading, empty and error states
-- [ ] Keyboard and screen-reader basics: labels, focus handling, `aria-sort`, live regions
-- [ ] Light and dark both work on every `/outbound` route
-- [ ] Type-check, lint, unit tests and build pass; no console errors on any route
+- [x] PASS: `APOLLO_MODE` selects mock or live; live throws a clear not-connected error and makes no request
+- [x] PASS: Apollo types use only documented field names
+- [x] PASS: About 40 people and 15 companies in the ICP, all fictional, marked `MOCK:`
+- [x] PASS: Research items carry source, confidence, fetched date and gate status; flagged items show the reason
+- [x] PASS: The nine screens exist under `/outbound` with a sub-nav; the old screens still work (opened without errors; their buttons were not re-tested)
+- [x] PASS: People: all nine filters, search, sort, pages, selection, column picker, saved searches, three bulk actions
+- [x] PASS: Email and phone are masked until Reveal, which shows its credit cost
+- [x] PASS: Companies: drawer with four tabs; blocked accounts show badge and reason
+- [x] PASS: Sequences: stats, step editor (email, call, LinkedIn task, wait), enrolled contacts, per-step stats
+- [x] PASS: Approvals: full card, approve, edit then approve, reject with a reason; replies show the original beside the draft
+- [x] PASS: Approve sends nothing and says so; the kill switch is in the Outbound header
+- [x] PASS: Replies, Tasks and Analytics work as described
+- [x] PASS: Every screen has loading, empty and error states (empty and not-connected states were opened; the shared `loading.tsx` and `error.tsx` were not forced)
+- [x] PASS: Keyboard and screen-reader basics: labels, focus handling, `aria-sort`, live regions
+- [x] PASS: Light and dark both work on every `/outbound` route
+- [x] PASS: Type-check, lint, unit tests and build pass; no console errors on any route
+
+## 10. Phase report (2 Dec 2026)
+
+**Built.** The nine workspace screens, the shared header (theme, mock tag, kill switch), typed providers with mock data, a live stub, and
+ESLint. Changes from the plan: charts are plain HTML columns, not SVG (`charts.tsx`), so labels keep their size; small parts such as
+`GateResultList` and `SourceLink` share `bits.tsx`; companies have no "Add to sequence" because a sequence holds people.
+
+**Run and verify.**
+
+```bash
+npm install
+npm run db:start          # local Supabase; first time also: npm run db:reset
+npm run dev               # http://localhost:3000/outbound, sign in as dev.campaigns@indexnine.com / devpassword
+npm run typecheck && npm run lint && npm run test:unit && npm run build
+npx tsx scripts/smoke/ui-outbound.ts     # with the dev server running; refuses to run against a non-local Supabase
+APOLLO_MODE=live npm run dev             # the Apollo screens explain that Apollo is not connected
+```
+
+Results: typecheck pass; lint 0 errors and 10 warnings (all in older files); 97 of 97 unit tests (21 new); build pass; smoke 71 of 71 on
+the dev server and 71 of 71 on the production build. The smoke test opens 15 routes in light and dark and fails on any console error.
+
+**Mocked.** All of it is marked `MOCK:` in code.
+
+- People, companies, jobs, news, deals, lists, sequences, emails, tasks, calls and reports (`lib/providers/apollo/fixtures`).
+- Research facts and Run research. No page is read and no model is called.
+- AI drafts, reply threads, triage labels, model names and past decisions. The proof items the drafts
+  cite (`MOCK-1` to `MOCK-3` in `lib/providers/approvals/mock.ts`) are demo text, not Brain records. Do not reuse them in real copy.
+- Reveal, and the credit counter. Nothing is charged.
+- Every change a person makes lives in that browser only.
+
+**Real.** The rules checks on drafts (the platform's own guards), the kill switch, roles, and the two "live database" sections.
+
+**Known issues.**
+
+1. `SEND_ENABLED` is not read by any code. The workspace cannot send, but the existing Inbox can (step A0 of the approval plan).
+2. The task asked for Apollo sequences; D13 says Apollo is a data source only, and no documented endpoint reads sequence steps. Steps therefore
+   come from `WorkspaceSource`. Decide before connecting whether sequences live here or in Apollo.
+3. Live people search gives an obfuscated last name and no location, seniority or department. Those columns are read from the title and
+   from stored company facts, and show a dash when unknown. Department filters the first 100 hits only.
+4. Live phone reveals arrive later through a webhook that does not exist yet. The button handles "waiting".
+5. The number "+ n added here" on Lists and Sequences also counts people who were already members; the detail page does not.
+6. Dark theme covers `/outbound` only. The local dates are shown in UTC.
+7. Keyboard, labels, focus and contrast were checked by script and by eye, not with a screen reader.
+8. If `npm run dev` hangs on "Compiling", stop it and delete `.next/dev`. A dev server that was killed left a broken cache once.
+9. `PHASE_OUTBOUND_APPROVAL.md` is still untracked and untouched; its proposed decision numbers (from D56) must shift to D64 or later.

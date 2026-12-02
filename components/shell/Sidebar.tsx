@@ -28,7 +28,7 @@ export function Sidebar({ home, counts, credits }: { home: string; counts: Sideb
         { label: 'Content Studio', href: routes.contentStudio, match: (x) => x.startsWith('/content') },
         // Inbound and Referrals are static roadmap screens (D42); their badges match those screens' sample data.
         { label: 'Inbound', href: routes.inbound, match: (x) => x.startsWith('/inbound'), badge: STATIC_HOME.sidebarBadges.inbound },
-        { label: 'Outbound', href: routes.outboundCampaigns, match: (x) => x.startsWith('/outbound') },
+        { label: 'Outbound', href: routes.outboundHome, match: (x) => x.startsWith('/outbound') },
         { label: 'Referrals', href: routes.referrals, match: (x) => x.startsWith('/referrals'), badge: STATIC_HOME.sidebarBadges.referrals },
       ],
     },

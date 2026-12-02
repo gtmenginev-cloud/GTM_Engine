@@ -1,4 +1,4 @@
-import { Btn, PageTitle, S } from '@/components/design';
+import { Btn, PageTitle } from '@/components/design';
 import { ProspectSearch } from '@/components/outbound/ProspectSearch';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
@@ -37,7 +37,7 @@ export default async function ProspectsPage(props: PageProps<'/outbound/prospect
     }
   }
   return (
-    <main style={S.main}>
+    <>
       <PageTitle title="Prospect search" sub="Searches Apollo's database at no credit cost. Only the people you add are enriched." actions={<Btn href={routes.crmAccounts}>Add from the CRM</Btn>} />
       <ProspectSearch
         campaigns={leafs.map((c) => ({ id: c.id, label: `${(c.offers as unknown as { name: string } | null)?.name ?? ''} › ${c.name}`, short: c.name }))}
@@ -46,6 +46,6 @@ export default async function ProspectsPage(props: PageProps<'/outbound/prospect
         apolloConfigured={Boolean(process.env.APOLLO_API_KEY)}
         budgetLeft={budgetLeft}
       />
-    </main>
+    </>
   );
 }

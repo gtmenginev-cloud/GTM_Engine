@@ -5,7 +5,7 @@
 import { chromium } from 'playwright';
 
 const base = process.env.BASE_URL ?? 'http://localhost:3000';
-const PAGES = ['/home/manager', '/home/campaign', '/home/content', '/home/seller', '/home/leadership', '/inbox', '/outbound', '/inbound',
+const PAGES = ['/home/manager', '/home/campaign', '/home/content', '/home/seller', '/home/leadership', '/inbox', '/outbound/campaigns', '/inbound',
   '/content', '/referrals', '/crm/accounts', '/crm/deals', '/brain', '/admin/integrations'];
 const SKIP = /kill switch|sign out|approve|send|delete|turn on|reject|run research|save|create|import/i; // writes or sends
 

@@ -2,13 +2,13 @@
 
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
-import { createClient } from '@/lib/db/server';
 import { getApollo } from '@/lib/providers/apollo';
 import { getApprovals } from '@/lib/providers/approvals';
 import { getResearch } from '@/lib/providers/research';
 import type { CompanyResearch } from '@/lib/providers/research/types';
 import { getWorkspace } from '@/lib/providers/workspace';
 import { checkDraft, failed, type DraftCheck } from '@/lib/outbound/workspace/checks';
+import { readKillSwitch } from '@/lib/outbound/workspace/kill-switch';
 import { attempt, loadCompany, loadPeople, PHONE_CREDITS, type CompanyDetail } from '@/lib/outbound/workspace/loaders';
 import type { Revealed } from '@/lib/outbound/workspace/state';
 import { BLOCK_LABEL, type Activity, type PersonRow, type Result } from '@/lib/outbound/workspace/types';
@@ -18,13 +18,6 @@ import { BLOCK_LABEL, type Activity, type PersonRow, type Result } from '@/lib/o
  * anything. They check the role and the rules on the server, so the browser is not the only guard when real providers arrive.
  */
 const NOT_ALLOWED = { ok: false as const, error: 'Your role can look at this but not run it.' };
-
-async function killSwitchOn() {
-  const db = await createClient();
-  const { data, error } = await db.from('system_state').select('kill_switch').maybeSingle();
-  // If the switch cannot be read, treat it as on.
-  return error ? true : Boolean(data?.kill_switch);
-}
 
 async function blockReason(organizationId: string | null | undefined) {
   const b = (await getWorkspace().blockedAccounts()).find((x) => x.organization_id === organizationId);
@@ -78,7 +71,7 @@ export async function revealContact(personId: string, field: 'email' | 'phone'):
 export async function runCompanyResearch(organizationId: string): Promise<Result<CompanyResearch>> {
   const user = await requireUser();
   if (!can.operate(user.roles)) return NOT_ALLOWED;
-  if (await killSwitchOn()) return { ok: false, error: 'The kill switch is on, so research is stopped.' };
+  if (await readKillSwitch()) return { ok: false, error: 'The kill switch is on, so research is stopped.' };
   const why = await blockReason(organizationId);
   if (why) return { ok: false, error: why };
   return attempt(() => getResearch().runResearch(organizationId));
@@ -86,7 +79,7 @@ export async function runCompanyResearch(organizationId: string): Promise<Result
 
 async function check(draftId: string, subject: string, body: string): Promise<DraftCheck[] | null> {
   const src = getApprovals();
-  const [draft, facts, on] = await Promise.all([src.listPending().then((l) => l.find((d) => d.id === draftId)), src.factsFor(draftId), killSwitchOn()]);
+  const [draft, facts, on] = await Promise.all([src.listPending().then((l) => l.find((d) => d.id === draftId)), src.factsFor(draftId), readKillSwitch()]);
   return draft && facts ? checkDraft(facts, { subject, body, recipient: draft.recipient, step: draft.sequence?.step ?? 1 }, on) : null;
 }
 

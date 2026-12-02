@@ -17,7 +17,7 @@ export type WsState = {
   listAdds: Record<string, Snap[]>;
   enrolled: Record<string, Snap[]>;
   steps: Record<string, UiStep[]>;
-  tasks: Record<string, { status: 'completed' | 'skipped'; at: string }>;
+  tasks: Partial<Record<string, { status: 'completed' | 'skipped'; at: string }>>;
   handled: Record<string, string>;
   revealed: Record<string, Revealed>;
   credits: number;

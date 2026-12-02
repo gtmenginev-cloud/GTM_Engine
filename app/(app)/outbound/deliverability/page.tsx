@@ -1,5 +1,4 @@
 import { Card, Pill, S } from '@/components/design';
-import { OutboundNav } from '@/components/outbound/OutboundNav';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
 import { loadDeliverability } from '@/lib/gates/run';
@@ -13,9 +12,8 @@ export default async function DeliverabilityPage() {
   const { data: boxes } = await db.from('mailboxes').select('id, address, provider, daily_cap, bounce_threshold, status');
   const rows = await Promise.all((boxes ?? []).map(async (b) => ({ b, d: await loadDeliverability(db, b.id) })));
   return (
-    <main style={S.main}>
-      <h1 style={S.h1}>Outbound</h1>
-      <div style={{ marginTop: -6 }}><OutboundNav /></div>
+    <>
+      <h1 style={S.h1}>Deliverability</h1>
       <Card title="Sender mailboxes" sub="Over the daily cap or the bounce threshold, sends stop (circuit breaker). During the hackathon every send goes to the test mailbox.">
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 12 }}>
           <thead><tr>{['Mailbox', 'Provider', 'Sent today', 'Daily cap', 'Bounce rate (30 days)', 'Status'].map((h) => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
@@ -31,6 +29,6 @@ export default async function DeliverabilityPage() {
           </tbody>
         </table>
       </Card>
-    </main>
+    </>
   );
 }

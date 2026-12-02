@@ -66,7 +66,7 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
   const tag = (t: string) => <Pill tone="neutral">{t}</Pill>;
 
   return (
-    <main style={{ ...S.main, gap: 16 }}>
+    <>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
         <div>
           <Link href={routes.outboundCampaigns} style={{ fontSize: 13 }}>Outbound / Campaigns</Link>
@@ -171,6 +171,6 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
           ))}
         </div>
       )}
-    </main>
+    </>
   );
 }

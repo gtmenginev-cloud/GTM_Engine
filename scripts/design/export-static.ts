@@ -20,8 +20,8 @@ const SCREENS: Record<string, string> = {
 };
 const ROUTES: Record<string, string> = {
   'Main.dc.html': '/home', 'Home-Manager.dc.html': '/home/manager', 'Home-Campaign.dc.html': '/home/campaign', 'Home-Content.dc.html': '/home/content',
-  'Home-Seller.dc.html': '/home/seller', 'Home-Leadership.dc.html': '/home/leadership', 'Inbox.dc.html': '/inbox', 'Outbound-Campaigns.dc.html': '/outbound',
-  'Outbound-Campaign.dc.html': '/outbound', 'Outbound-Prospect.dc.html': '/outbound/prospects', 'Inbound.dc.html': '/inbound', 'Content-Studio.dc.html': '/content',
+  'Home-Seller.dc.html': '/home/seller', 'Home-Leadership.dc.html': '/home/leadership', 'Inbox.dc.html': '/inbox', 'Outbound-Campaigns.dc.html': '/outbound/campaigns',
+  'Outbound-Campaign.dc.html': '/outbound/campaigns', 'Outbound-Prospect.dc.html': '/outbound/prospects', 'Inbound.dc.html': '/inbound', 'Content-Studio.dc.html': '/content',
   'Referrals.dc.html': '/referrals', 'CRM-Accounts.dc.html': '/crm/accounts', 'CRM-Account.dc.html': '/crm/accounts', 'CRM-Pipeline.dc.html': '/crm/deals',
   'Brain.dc.html': '/brain', 'Admin-Integrations.dc.html': '/admin/integrations',
 };

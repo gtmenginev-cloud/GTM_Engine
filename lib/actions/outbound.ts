@@ -46,7 +46,7 @@ export async function createCampaign(input: z.input<typeof newCampaign>): Promis
     // Campaign credit budget is enforced by budget.check through the budgets table (admin-only writes, so service role here).
     await createAdminClient().from('budgets').insert({ scope: 'campaign', provider: 'firecrawl', campaign_id: data.id, limit_units: v.creditBudget, hard_cap_units: v.creditBudget });
     await supabase.rpc('log_event', { p_kind: 'campaign.created', p_ref_table: 'campaigns', p_ref_id: data.id, p_data: { name: v.name } });
-    revalidatePath('/outbound');
+    revalidatePath('/outbound/campaigns');
     return { ok: true, id: data.id };
   } catch (e) {
     return fail(e);

@@ -142,7 +142,7 @@ test('state: duplicates merge, undo removes, reveal adds credits, reset clears, 
   s = reduce(s, { type: 'addToList', listId: 'l', rows: [snap, { ...snap, id: 'p2' }] });
   assert.deepEqual(s.listAdds.l.map((x) => x.id), ['p1', 'p2']);
   s = reduce(s, { type: 'task', id: 't', status: 'completed', at: 'x' });
-  assert.equal(s.tasks.t.status, 'completed');
+  assert.equal(s.tasks.t?.status, 'completed');
   assert.deepEqual(reduce(s, { type: 'task', id: 't', status: 'scheduled', at: 'x' }).tasks, {});
   s = reduce(s, { type: 'reveal', personId: 'p1', data: { last_name: 'B', email: 'a@b.example' }, credits: 1 });
   s = reduce(s, { type: 'reveal', personId: 'p1', data: { last_name: 'B', phone: '1' }, credits: 8 });

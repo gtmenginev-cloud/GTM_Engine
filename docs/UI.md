@@ -27,6 +27,8 @@
 | `Admin-Integrations.dc.html` | Integrations, autonomy levels, evals | Basic (budgets, kill switch) |
 | `Inbound.dc.html`, `Content-Studio.dc.html`, `Referrals.dc.html` | Engines | Static, roadmap |
 
+The Outbound workspace (`/outbound`: Home, People, Companies, Lists, Sequences, Approvals, Replies, Tasks, Analytics) has no mockup in `design/`. Its plan, components and rules are in `docs/phases/PHASE_OUTBOUND_UI.md`. The campaigns list is now at `/outbound/campaigns`.
+
 ## Changes since the mockups (apply in the real build)
 
 - Show plain offer names (see `PRODUCT.md`), not A1 to B3 codes. Breadcrumb `Offer › Campaign › Sub-campaign` on every campaign view.

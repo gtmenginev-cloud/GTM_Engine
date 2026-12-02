@@ -20,7 +20,8 @@
     "test:integration": "tsx --conditions=react-server --test --test-concurrency=1 tests/integration/*.test.ts",
     "gmail:auth": "tsx scripts/gmail-auth.ts",
     "evals": "tsx --conditions=react-server evals/run.ts",
-    "db:demo": "tsx --conditions=react-server scripts/demo/load.ts"
+    "db:demo": "tsx --conditions=react-server scripts/demo/load.ts",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -38,6 +39,8 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
     "playwright": "^1.65.1",
     "supabase": "^3.4.0",
     "tsx": "^4.23.15",

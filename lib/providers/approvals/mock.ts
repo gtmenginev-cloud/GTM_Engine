@@ -16,11 +16,11 @@ import type { ApprovalsSource, DraftApproval, DraftDecision, DraftFacts, DraftSo
 const MODEL = 'gemini-3.8-flash (mock)';
 const MODEL_FALLBACK = 'gemini-3.5-flash-lite, fallback (mock)';
 
-/** Anonymized descriptors only: this repository is public. */
+/** MOCK: demo proof items, not Brain records: the codes say so. Anonymized descriptors only, because this repository is public. */
 const PROOF: ProofFact[] = [
-  { id: 'p-exit', code: 'PV-A4-01', resultText: '400+ app OutSystems estate production-ready in 6 weeks', metric: '70% lower operating cost', anonDescriptor: 'a global workforce company', clientName: null, naming: 'anonymized', status: 'active', expiresAt: null },
-  { id: 'p-test', code: 'PV-A3-02', resultText: 'Regression suite run time cut from 3 days to 4 hours', metric: null, anonDescriptor: 'a US health network', clientName: null, naming: 'anonymized', status: 'active', expiresAt: null },
-  { id: 'p-old', code: 'PV-A4-03', resultText: '40% fewer platform licences', metric: null, anonDescriptor: 'a regional insurer', clientName: null, naming: 'anonymized', status: 'stale', expiresAt: null },
+  { id: 'p-exit', code: 'MOCK-1', resultText: '400+ app OutSystems estate production-ready in 6 weeks', metric: '70% lower operating cost', anonDescriptor: 'a global workforce company', clientName: null, naming: 'anonymized', status: 'active', expiresAt: null },
+  { id: 'p-test', code: 'MOCK-2', resultText: 'Regression suite run time cut from 3 days to 4 hours', metric: null, anonDescriptor: 'a US health network', clientName: null, naming: 'anonymized', status: 'active', expiresAt: null },
+  { id: 'p-old', code: 'MOCK-3', resultText: '40% fewer platform licences', metric: null, anonDescriptor: 'a regional insurer', clientName: null, naming: 'anonymized', status: 'stale', expiresAt: null },
 ];
 
 type Cite = { proof?: string; signal?: string };

@@ -28,7 +28,7 @@ page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message.slice(0, 300
 const outside: string[] = [];
 page.on('request', (r) => { if (!/^(data:|blob:)/.test(r.url()) && !/^(localhost|127\.0\.0\.1|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(new URL(r.url()).hostname)) outside.push(r.url()); });
 
-await page.goto(`${base}/login`);
+await page.goto(`${base}/login`, { timeout: 90_000 }); // a cold dev server compiles first
 await page.fill('input[name=email]', 'dev.campaigns@indexnine.com');
 await page.fill('input[name=password]', 'devpassword');
 await page.getByRole('button', { name: 'Sign in' }).click();

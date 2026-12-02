@@ -128,6 +128,8 @@ a.card:hover { border-color: var(--color-primary); color: var(--color-text); }
 .tabs__tab[aria-current='page'] { color: var(--color-primary-strong); border-bottom-color: var(--color-primary); font-weight: 600; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(26, 31, 54, 0.25); z-index: 40; }
 .drawer { position: absolute; right: 0; top: 0; bottom: 0; width: min(480px, 100%); background: var(--color-surface); box-shadow: var(--shadow-menu); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.drawer:focus { outline: none; }
+.drawer--lg { width: min(720px, 100%); }
 .crumbs { font-size: 13px; color: var(--color-text-muted); }
 .crumbs span + span::before { content: ' › '; }
 .cell-btn { all: unset; cursor: pointer; display: block; padding: 6px 8px; border-radius: var(--radius-sm); min-width: 90px; }

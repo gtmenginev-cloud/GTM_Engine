@@ -14,17 +14,17 @@ type Q = { key: string; question: string; stage: number; label?: string };
 
 const isSourceLink = (u: string | null) => Boolean(u && /^https?:\/\//.test(u));
 
-const RESULT_TONE: Record<string, [string, string]> = { Warm: ['#eef0ff', '#2530b0'], Pass: ['#eaf8f1', '#156b42'], Review: ['#fff6e5', '#945b00'], Fail: ['#fdecec', '#b92525'], Queued: ['#f4f5f8', '#4f566b'] };
-const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: '#68737d', textAlign: 'left', padding: '8px 10px', background: '#f4f5f8' };
-const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid rgba(60,66,87,.08)', verticalAlign: 'top' };
-const src: React.CSSProperties = { display: 'block', fontSize: 11, color: '#68737d', marginTop: 2 };
+const RESULT_TONE: Record<string, [string, string]> = { Warm: ['var(--color-primary-soft)', 'var(--color-primary-strong)'], Pass: ['var(--color-success-soft)', 'var(--color-success)'], Review: ['var(--color-warning-soft)', 'var(--color-warning)'], Fail: ['var(--color-danger-soft)', 'var(--color-danger)'], Queued: ['var(--color-surface-muted)', 'var(--color-text-secondary)'] };
+const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'left', padding: '8px 10px', background: 'var(--color-surface-muted)' };
+const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid var(--color-divider)', verticalAlign: 'top' };
+const src: React.CSSProperties = { display: 'block', fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 };
 
 /** Research table (design/screens/Outbound-Campaign.dc.html): value with source and confidence; low-confidence cells amber. */
 export function ResearchTable({ campaignId, questions, rows, showCosts, canEdit }: { campaignId: string; questions: Q[]; rows: ResearchRow[]; showCosts: boolean; canEdit: boolean }) {
   const [open, setOpen] = useState<{ row: ResearchRow; q: Q; cell: ResearchCell | null } | null>(null);
   if (!rows.length) return <div className="card" style={{ padding: 16 }}>No accounts yet. Use Add accounts to pull companies from Apollo or the CRM.</div>;
   return (
-    <div className="card" style={{ background: '#fff', border: '1px solid rgba(60,66,87,.12)', borderRadius: 8, overflowX: 'auto' }}>
+    <div className="card" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1100 }}>
         <thead><tr><th style={th}>Account</th>{questions.map((q) => <th key={q.key} style={th} title={q.question}>{q.label ?? q.question}</th>)}<th style={th}>Warm path</th><th style={th}>Result</th></tr></thead>
         <tbody>
@@ -36,12 +36,12 @@ export function ResearchTable({ campaignId, questions, rows, showCosts, canEdit 
                 const unknown = !c || !c.value || /^(unknown|unconfirmed)$/i.test(c.value);
                 const amber = c && ((c.status === 'draft' && !c.reviewed) || (c.confidence > 0 && c.confidence < 75) || (unknown && c.sourceLabel !== '-'));
                 return (
-                  <td key={q.key} style={{ ...td, padding: 0, background: amber ? '#fff6e5' : undefined }}>
+                  <td key={q.key} style={{ ...td, padding: 0, background: amber ? 'var(--color-warning-soft)' : undefined }}>
                     <button type="button" onClick={() => setOpen({ row: r, q, cell: c })} aria-label={`${r.name}: ${q.question}`}
-                      style={{ all: 'unset', cursor: 'pointer', display: 'block', padding: 10, width: '100%', boxSizing: 'border-box', boxShadow: c?.overridden ? 'inset 3px 0 0 #505cfd' : undefined }}>
+                      style={{ all: 'unset', cursor: 'pointer', display: 'block', padding: 10, width: '100%', boxSizing: 'border-box', boxShadow: c?.overridden ? 'inset 3px 0 0 var(--color-primary)' : undefined }}>
                       {c ? (
                         <>
-                          <span style={{ color: '#3c4257' }}>{c.value ?? 'Unknown'}</span>
+                          <span style={{ color: 'var(--color-text)' }}>{c.value ?? 'Unknown'}</span>
                           <span style={src}>{c.overridden ? 'Overridden by a person' : c.author === 'claude' ? `By Claude · ${c.confidence}` : c.sourceLabel === '-' || (!c.sourceLabel && unknown) ? '-' : `${c.sourceLabel ?? (c.sourceUrl ? new URL(c.sourceUrl.startsWith('http') ? c.sourceUrl : 'https://crm.local').hostname : 'Source')}${c.confidence ? ` · ${c.confidence}` : ''}`}{c.status === 'draft' && !c.reviewed ? ' · review' : ''}</span>
                         </>
                       ) : <span style={{ ...src, marginTop: 0 }}>{r.status === 'stopped' || r.status === 'failed' ? 'Not run (stopped)' : 'Not run'}</span>}

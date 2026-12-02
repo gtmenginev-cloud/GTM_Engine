@@ -24,7 +24,7 @@ export default async function TasksPage() {
           <tbody>
             {tasks.map((t) => (
               <tr key={t.id}>
-                <td style={S.td}>{t.due <= new Date() ? <strong style={{ color: '#945b00' }}>Due</strong> : t.due.toLocaleDateString()}</td>
+                <td style={S.td}>{t.due <= new Date() ? <strong style={{ color: 'var(--color-warning)' }}>Due</strong> : t.due.toLocaleDateString()}</td>
                 <td style={S.td}>{t.channel} · step {t.step} · {t.what}</td>
                 <td style={S.td}>{t.p.full_name}<div style={{ ...S.muted, fontSize: 12 }}>{t.p.title}</div></td>
                 <td style={S.td}><Link href={accountPath(t.p.account_id)}>{t.p.accounts?.name}</Link></td>

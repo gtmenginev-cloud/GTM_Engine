@@ -86,10 +86,10 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
         )}
       </div>
 
-      <nav aria-label="Campaign sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid rgba(60,66,87,.12)', flexWrap: 'wrap' }}>
+      <nav aria-label="Campaign sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
         {TABS.map((t) => (
           <Link key={t.key} href={`/outbound/${id}?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
-            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? '#505cfd' : 'transparent'}`, color: t.key === tab ? '#2530b0' : '#4f566b', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.label}</Link>
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? 'var(--color-primary)' : 'transparent'}`, color: t.key === tab ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.label}</Link>
         ))}
       </nav>
 
@@ -112,8 +112,8 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
               const why = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([r, n]) => `${n} ${r.toLowerCase()}`).join('; ');
               return (
                 <div key={g.gate} style={{ display: 'grid', gridTemplateColumns: '200px 1fr 60px', gap: 12, alignItems: 'center', fontSize: 13 }}>
-                  <span style={{ fontWeight: 600, color: '#1a1f36' }}>{g.gate} {g.name}</span>
-                  <div style={{ height: 18, background: '#f4f5f8', borderRadius: 4 }}><div style={{ width: `${(g.pass / Math.max(1, rows.length)) * 100}%`, height: 18, background: '#505cfd', borderRadius: 4 }} /></div>
+                  <span style={{ fontWeight: 600, color: 'var(--color-heading)' }}>{g.gate} {g.name}</span>
+                  <div style={{ height: 18, background: 'var(--color-surface-muted)', borderRadius: 4 }}><div style={{ width: `${(g.pass / Math.max(1, rows.length)) * 100}%`, height: 18, background: 'var(--color-primary)', borderRadius: 4 }} /></div>
                   <span style={{ textAlign: 'right', fontWeight: 600 }}>{g.pass}</span>
                   <span /><span style={{ ...S.muted, fontSize: 12, marginTop: -6 }}>{reached ? (why ? `Stopped: ${why}` : 'No failures') : 'Not reached yet'}</span><span />
                 </div>
@@ -136,7 +136,7 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
                   const ints = atStep.filter((t) => ((t.replies ?? []) as { classification: string | null }[]).some((r) => r.classification === 'interested' || r.classification === 'later')).length;
                   const doneN = enr.filter((e) => e.current_step >= st.step_order).length;
                   const stat = st.channel === 'email' ? (atStep.length ? `${atStep.length} sent · ${ints} interested` : 'not reached') : doneN ? `${doneN} done` : 'not reached';
-                  return <li key={st.step_order}><strong style={{ color: '#1a1f36' }}>Day {st.day_offset} · {CH[st.channel]}{st.channel === 'linkedin_task' ? ' (manual)' : ''}</strong> · {st.template} <span style={S.muted}>· {stat}</span></li>;
+                  return <li key={st.step_order}><strong style={{ color: 'var(--color-heading)' }}>Day {st.day_offset} · {CH[st.channel]}{st.channel === 'linkedin_task' ? ' (manual)' : ''}</strong> · {st.template} <span style={S.muted}>· {stat}</span></li>;
                 })}
               </ol>
             );
@@ -148,8 +148,8 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
       {tab === 'brief' && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(360px,1fr))', gap: 16 }}>
-            <div className="card" style={{ ...S.card, padding: 16, fontSize: 14, lineHeight: '22px' }}><h2 style={{ font: '600 16px Montserrat,sans-serif', margin: '0 0 8px', color: '#1a1f36' }}>Brief</h2><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{chain.campaign.brief ?? 'No brief yet.'}</p></div>
-            <div className="card" style={{ ...S.card, padding: 16 }}><h2 style={{ font: '600 16px Montserrat,sans-serif', margin: '0 0 8px', color: '#1a1f36' }}>Research recipe</h2>
+            <div className="card" style={{ ...S.card, padding: 16, fontSize: 14, lineHeight: '22px' }}><h2 style={{ font: '600 16px Montserrat,sans-serif', margin: '0 0 8px', color: 'var(--color-heading)' }}>Brief</h2><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{chain.campaign.brief ?? 'No brief yet.'}</p></div>
+            <div className="card" style={{ ...S.card, padding: 16 }}><h2 style={{ font: '600 16px Montserrat,sans-serif', margin: '0 0 8px', color: 'var(--color-heading)' }}>Research recipe</h2>
               <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: '22px' }}>
                 {recipe.questions.filter((q) => q.stage >= 1).map((q) => <li key={q.key}>{q.question}{q.pass_rule && 'in' in q.pass_rule ? ` Pass: ${q.pass_rule.in.join(' or ')}` : q.pass_rule && 'min' in q.pass_rule ? ` Pass: $${(q.pass_rule.min ?? 0) / 1e6}M to $${(q.pass_rule.max ?? 0) / 1e6}M` : ''}</li>)}
               </ol>
@@ -162,12 +162,12 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
       {tab === 'results' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
           {[
-            ['Interested replies', <>{interested} <span key="s" style={{ fontSize: 13, color: '#68737d' }}>of {sent.length}{sent.length ? ` (${Math.round((interested / sent.length) * 100)}%)` : ''}</span></>],
+            ['Interested replies', <>{interested} <span key="s" style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>of {sent.length}{sent.length ? ` (${Math.round((interested / sent.length) * 100)}%)` : ''}</span></>],
             ['Meetings', meetings], ['SQLs', sqls],
             ...(showCosts ? [['Credits per SQL', sqls ? Math.round((creditsUsed ?? 0) / sqls).toLocaleString() : 'n/a']] : []),
             ['Bounce rate', `${(deliv.bounceRate * 100).toFixed(1)}%`],
           ].map(([label, v]) => (
-            <div key={String(label)} className="card" style={{ ...S.card, padding: 14 }}><div style={S.muted}>{label}</div><div style={{ font: '700 26px Montserrat,sans-serif', color: '#1a1f36' }}>{v}</div></div>
+            <div key={String(label)} className="card" style={{ ...S.card, padding: 14 }}><div style={S.muted}>{label}</div><div style={{ font: '700 26px Montserrat,sans-serif', color: 'var(--color-heading)' }}>{v}</div></div>
           ))}
         </div>
       )}

@@ -32,7 +32,16 @@
   --color-danger: #b92525;
   --color-danger-accent: #d64545;
   --color-danger-border: #f8b4b4;
+  --color-danger-fill: #b92525;
   --color-info-accent: #3478d4;
+
+  /* Names for values that were written as hex in components; same values as before in light. */
+  --color-link: #505cfd;
+  --color-link-hover: #3b46d1;
+  --color-surface-strong-hover: #dfe2e6;
+  --color-row-selected: #f7f8ff;
+  --color-toast: #1a1f36;
+  --color-avatar: #2530b0;
 
   --color-source-outbound: #505cfd;
   --color-source-inbound: #9c43fe;
@@ -67,4 +76,63 @@
   --error-fg: #b92525; --error-bg: #fdecec;
   --info-fg: #1d58a8; --info-bg: #eaf2fd;
   --viz-1: #505cfd; --viz-2: #9c43fe; --viz-3: #10b981; --viz-4: #f59e0b; --viz-5: #ef4444; --viz-6: #06b6d4;
+}
+
+/*
+ * Dark theme. Applies only while an Outbound page is open and the person picked dark (components/outbound/ws/OutboundHeader.tsx
+ * sets data-theme on .ob, rendered on the server from a cookie). The other screens still use hard-coded light colours, so they
+ * stay light. The design system's dark palette is not in this repo: these steps keep its hues and were computed for at least
+ * 4.5:1 text contrast (DECISIONS D57).
+ */
+:root:has(.ob[data-theme='dark']) {
+  color-scheme: dark;
+  --color-bg: #10131f;
+  --color-surface: #181c2c;
+  --color-surface-muted: #20253a;
+  --color-surface-strong: #2b3149;
+  --color-surface-strong-hover: #363d59;
+  --color-border: rgba(200, 207, 235, 0.16);
+  --color-border-strong: rgba(200, 207, 235, 0.28);
+  --color-divider: rgba(200, 207, 235, 0.1);
+
+  --color-heading: #f1f3fb;
+  --color-text: #d3d7e6;
+  --color-text-secondary: #b6bccf;
+  --color-text-muted: #98a0b6;
+  --color-disabled: #4a5170;
+
+  --color-primary: #505cfd;
+  --color-primary-hover: #6b76ff;
+  --color-primary-soft: #262c55;
+  --color-primary-strong: #c3c8ff;
+  --color-link: #9ba3ff;
+  --color-link-hover: #c3c8ff;
+  --color-row-selected: #1f2544;
+
+  --color-success-soft: #12352a;
+  --color-success: #79d6a8;
+  --color-success-border: #2c6b52;
+  --color-warning-soft: #3a2c10;
+  --color-warning: #f2bd62;
+  --color-warning-accent: #d98b16;
+  --color-danger-soft: #43201f;
+  --color-danger: #ff9c98;
+  --color-danger-accent: #e06a66;
+  --color-danger-border: #7a3735;
+  --color-danger-fill: #c23434;
+  --color-info-accent: #8fc0f7;
+
+  --color-toast: #2b3149;
+  --color-avatar: #505cfd;
+  --shadow-menu: 0 0 0 1px rgba(200, 207, 235, 0.14), 0 15px 35px 0 rgba(0, 0, 0, 0.5);
+
+  --neutral-0: #181c2c; --neutral-25: #10131f; --neutral-50: #20253a; --neutral-100: #2b3149;
+  --neutral-500: #98a0b6; --neutral-700: #d3d7e6; --neutral-900: #f1f3fb;
+  --brand-primary-soft: #262c55; --brand-deep: #c3c8ff;
+  --success-fg: #79d6a8; --success-bg: #12352a;
+  --warning-fg: #f2bd62; --warning-bg: #3a2c10;
+  --error-fg: #ff9c98; --error-bg: #43201f;
+  --info-fg: #8fc0f7; --info-bg: #17304f;
+  /* Chart steps picked for the dark surface with the palette validator, not an automatic flip. */
+  --viz-1: #6b76ff; --viz-3: #10b981; --viz-4: #c77d12;
 }

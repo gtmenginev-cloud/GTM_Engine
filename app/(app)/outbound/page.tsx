@@ -45,7 +45,7 @@ export default async function CampaignsPage() {
                 <td style={S.td}>{sending(r)}</td>
                 <td style={S.td}>{dash(r, r.interested)}</td>
                 <td style={S.td}>{dash(r, r.meetings)}</td>
-                <td style={{ ...S.td, fontWeight: 600, color: '#1a1f36' }}>{dash(r, r.sqls)}</td>
+                <td style={{ ...S.td, fontWeight: 600, color: 'var(--color-heading)' }}>{dash(r, r.sqls)}</td>
                 {showCosts && <td style={S.td}>{r.credits?.toLocaleString()}</td>}
                 <td style={S.td}><Pill tone={CAMPAIGN_STATUS[r.status]}>{CAMPAIGN_STATUS[r.status] ?? r.status}</Pill></td>
               </tr>

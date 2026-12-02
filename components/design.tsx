@@ -3,22 +3,22 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Primitives with the exact inline styles of design/screens/*.dc.html (card, h2, th, td, tag, btn), so data-driven
- * screens render like the mockups.
+ * screens render like the mockups. Colours are tokens with the mockups' values (styles/tokens.css), so they follow the theme.
  */
 export const S = {
-  card: { background: '#fff', border: '1px solid rgba(60,66,87,.12)', borderRadius: 8 } as CSSProperties,
-  h2: { font: '600 17px Montserrat,Inter,sans-serif', color: '#1a1f36', margin: 0 } as CSSProperties,
-  muted: { fontSize: 13, color: '#68737d' } as CSSProperties,
-  th: { fontSize: 12, fontWeight: 600, color: '#68737d', textAlign: 'left', padding: '8px 10px', background: '#f4f5f8' } as CSSProperties,
-  td: { fontSize: 13, padding: 10, borderTop: '1px solid rgba(60,66,87,.08)', verticalAlign: 'top' } as CSSProperties,
-  h1: { font: '700 24px/32px Montserrat,sans-serif', color: '#1a1f36', margin: 0 } as CSSProperties,
+  card: { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 } as CSSProperties,
+  h2: { font: '600 17px Montserrat,Inter,sans-serif', color: 'var(--color-heading)', margin: 0 } as CSSProperties,
+  muted: { fontSize: 13, color: 'var(--color-text-muted)' } as CSSProperties,
+  th: { fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'left', padding: '8px 10px', background: 'var(--color-surface-muted)' } as CSSProperties,
+  td: { fontSize: 13, padding: 10, borderTop: '1px solid var(--color-divider)', verticalAlign: 'top' } as CSSProperties,
+  h1: { font: '700 24px/32px Montserrat,sans-serif', color: 'var(--color-heading)', margin: 0 } as CSSProperties,
   main: { flex: 1, minWidth: 0, padding: 24, display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 1240, boxSizing: 'border-box' } as CSSProperties,
 };
 
 export const TONE: Record<string, [string, string]> = {
-  Live: ['#eaf8f1', '#156b42'], Pass: ['#eaf8f1', '#156b42'], Review: ['#fff6e5', '#945b00'], Paused: ['#f4f5f8', '#4f566b'],
-  Draft: ['#eef0ff', '#2530b0'], Warm: ['#eef0ff', '#2530b0'], Fail: ['#fdecec', '#b92525'], Done: ['#f4f5f8', '#4f566b'], None: ['#f4f5f8', '#68737d'],
-  primary: ['#eef0ff', '#2530b0'], neutral: ['#f4f5f8', '#4f566b'], success: ['#eaf8f1', '#156b42'], warning: ['#fff6e5', '#945b00'], danger: ['#fdecec', '#b92525'],
+  Live: ['var(--color-success-soft)', 'var(--color-success)'], Pass: ['var(--color-success-soft)', 'var(--color-success)'], Review: ['var(--color-warning-soft)', 'var(--color-warning)'], Paused: ['var(--color-surface-muted)', 'var(--color-text-secondary)'],
+  Draft: ['var(--color-primary-soft)', 'var(--color-primary-strong)'], Warm: ['var(--color-primary-soft)', 'var(--color-primary-strong)'], Fail: ['var(--color-danger-soft)', 'var(--color-danger)'], Done: ['var(--color-surface-muted)', 'var(--color-text-secondary)'], None: ['var(--color-surface-muted)', 'var(--color-text-muted)'],
+  primary: ['var(--color-primary-soft)', 'var(--color-primary-strong)'], neutral: ['var(--color-surface-muted)', 'var(--color-text-secondary)'], success: ['var(--color-success-soft)', 'var(--color-success)'], warning: ['var(--color-warning-soft)', 'var(--color-warning)'], danger: ['var(--color-danger-soft)', 'var(--color-danger)'],
 };
 export const CAMPAIGN_STATUS: Record<string, string> = { active: 'Live', review: 'Review', draft: 'Draft', paused: 'Paused', done: 'Done' };
 
@@ -43,9 +43,9 @@ export function Card({ title, aside, sub, children, style, id }: { title?: React
 }
 
 export function Btn({ href, kind = 'secondary', children, small, onClick, disabled, type = 'button', target }: { href?: string; kind?: 'primary' | 'secondary' | 'soft' | 'danger'; children: ReactNode; small?: boolean; onClick?: () => void; disabled?: boolean; type?: 'button' | 'submit'; target?: string }) {
-  const bg = kind === 'primary' ? '#505cfd' : kind === 'soft' ? '#eef0ff' : kind === 'danger' ? '#fff' : '#eaecef';
-  const fg = kind === 'primary' ? '#fff' : kind === 'soft' ? '#2530b0' : kind === 'danger' ? '#b92525' : '#1a1f36';
-  const style: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: small ? 32 : 36, padding: '0 14px', borderRadius: 5, font: '600 13px Inter,sans-serif', border: kind === 'danger' ? '1px solid #d64545' : 0, cursor: disabled ? 'not-allowed' : 'pointer', background: bg, color: fg, opacity: disabled ? 0.55 : 1, whiteSpace: 'nowrap', textDecoration: 'none' };
+  const bg = kind === 'primary' ? 'var(--color-primary)' : kind === 'soft' ? 'var(--color-primary-soft)' : kind === 'danger' ? 'var(--color-surface)' : 'var(--color-surface-strong)';
+  const fg = kind === 'primary' ? '#fff' : kind === 'soft' ? 'var(--color-primary-strong)' : kind === 'danger' ? 'var(--color-danger)' : 'var(--color-heading)';
+  const style: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: small ? 32 : 36, padding: '0 14px', borderRadius: 5, font: '600 13px Inter,sans-serif', border: kind === 'danger' ? '1px solid var(--color-danger-accent)' : 0, cursor: disabled ? 'not-allowed' : 'pointer', background: bg, color: fg, opacity: disabled ? 0.55 : 1, whiteSpace: 'nowrap', textDecoration: 'none' };
   if (href) return <Link href={href} style={style} target={target}>{children}</Link>;
   return <button type={type} style={style} onClick={onClick} disabled={disabled}>{children}</button>;
 }
@@ -65,6 +65,6 @@ export function PageTitle({ title, sub, actions, tag }: { title: ReactNode; sub?
 export const SampleTag = () => <Pill tone="warning">Sample data</Pill>;
 
 /** Thin progress bar used in KPI tiles and the campaigns list. */
-export function Bar({ pct, color = '#505cfd', width }: { pct: number; color?: string; width?: number }) {
-  return <div style={{ height: 6, background: '#eaecef', borderRadius: 3, width }}><div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: 6, background: color, borderRadius: 3 }} /></div>;
+export function Bar({ pct, color = 'var(--color-primary)', width }: { pct: number; color?: string; width?: number }) {
+  return <div style={{ height: 6, background: 'var(--color-surface-strong)', borderRadius: 3, width }}><div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: 6, background: color, borderRadius: 3 }} /></div>;
 }

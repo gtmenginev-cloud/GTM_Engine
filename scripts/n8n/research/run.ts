@@ -9,7 +9,7 @@ import { lintSequence } from './lint';
 import { criticPrompt, proofLineFor, researchPrompt, variantQuestion, writerPrompt, type ContactContext, type Prompt } from './prompts';
 import { ModelCallError, type CallKind, type ModelReply, type ResearchModel } from './providers';
 import { draftOutput, researchOutput, type DraftOutput } from './schemas';
-import { makeScrub, scrubDeep } from './scrub';
+import { makeScrub, scrubDeep } from '@/lib/integrations/n8n/scrub';
 
 /**
  * One batch of the research worker (PHASE_CLAUDE_RESEARCH.md section 4). Everything that talks to the outside comes in

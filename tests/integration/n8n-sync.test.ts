@@ -129,7 +129,7 @@ test('first call creates account, person, signal, research answers, the Inbox dr
   const { data: answers } = await db.from('research_answers').select('question_key, value, campaign_id').eq('account_id', acc!.id).order('question_key');
   assert.deepEqual(answers!.map((a) => a.question_key), ['account_brief', 'brief_sources', 'in_house_engineering', 'incumbent_vendor', 'platform', 'platform_users', 'relationship_confidence', 'research_model']);
   const val = (k: string) => answers!.find((a) => a.question_key === k)!.value;
-  assert.equal(val('account_brief'), '## Fixture brief\nSynthetic test data only.');
+  assert.equal(val('account_brief'), '## Fixture brief\nSynthetic test data only. an outside partner runs the portal.', 'the vendor is scrubbed out of the brief');
   assert.equal(val('brief_sources'), 'https://fixture-freight.example/about\nhttps://fixture-freight.example/news');
   assert.equal(val('research_model'), 'fixture-model-1');
   assert.equal(answers!.find((a) => a.question_key === 'incumbent_vendor')!.campaign_id, null, 'incumbent vendor is account-level');

@@ -1,5 +1,5 @@
 import type { QueueAccount, ResearchConfig } from '@/lib/integrations/n8n/contract';
-import type { Scrub } from './scrub';
+import type { Scrub } from '@/lib/integrations/n8n/scrub';
 import type { ResearchOutput, DraftOutput } from './schemas';
 
 /**

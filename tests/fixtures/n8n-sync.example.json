@@ -18,7 +18,7 @@
         "relationshipConfidence": "high",
         "confidenceReason": "The vendor lists the dealer portal as a case study.",
         "evidenceUrl": "https://vendor-probe.example/case-studies/dealer-portal",
-        "brief": "## Fixture brief\nSynthetic test data only.",
+        "brief": "## Fixture brief\nSynthetic test data only. Vendor Probe Services runs the portal.",
         "briefSources": ["https://fixture-freight.example/about", "https://fixture-freight.example/news"],
         "researchModel": "fixture-model-1",
         "abVariant": "A"

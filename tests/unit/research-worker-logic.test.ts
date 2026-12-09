@@ -8,7 +8,7 @@ import { buildBrief, cleanSources, filterContacts, LIMITS } from '../../scripts/
 import { configPattern, lintSequence } from '../../scripts/n8n/research/lint';
 import { criticPrompt, proofLineFor, researchPrompt, variantQuestion, writerPrompt, type ContactContext } from '../../scripts/n8n/research/prompts';
 import { researchOutput, type DraftOutput } from '../../scripts/n8n/research/schemas';
-import { SCRUB_REPLACEMENT, makeScrub, scrubDeep } from '../../scripts/n8n/research/scrub';
+import { SCRUB_REPLACEMENT, makeScrub, scrubDeep } from '../../lib/integrations/n8n/scrub';
 
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'research-queue.example.json'), 'utf8'));
 const config = researchConfig.parse(fixture.config);

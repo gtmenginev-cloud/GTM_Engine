@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import {
-  errorResponse, feedbackRequest, feedbackResponse, runRequest, runResponse, statusResponse, vendorsRequest, vendorsResponse,
-  type FeedbackRequest, type Stage,
+  errorResponse, feedbackRequest, feedbackResponse, researchQueueResponse, researchResultRequest, researchResultResponse, runRequest, runResponse,
+  statusResponse, vendorsRequest, vendorsResponse, RESEARCH_QUEUE_MAX, type FeedbackRequest, type ResearchResultRequest, type Stage,
 } from './contract';
 
 /**
@@ -85,6 +85,16 @@ export function n8nClient(deps: Deps = {}) {
     status: () => call('GET', '/gtm/status', undefined, statusResponse),
     /** POST /gtm/feedback: an approve / reject / sent / replied / bounced decision for one sequence. */
     feedback: (f: FeedbackRequest) => call('POST', '/gtm/feedback', feedbackRequest.parse(f), feedbackResponse),
+    /**
+     * GET /gtm/research-queue (PHASE_CLAUDE_RESEARCH.md 3.1). n8n marks the returned accounts Researching, so only the
+     * local research worker calls this, and never on a dry run.
+     */
+    researchQueue: (limit: number) => {
+      if (!Number.isInteger(limit) || limit < 1 || limit > RESEARCH_QUEUE_MAX) throw new N8nError(`limit must be 1 to ${RESEARCH_QUEUE_MAX}`);
+      return call('GET', `/gtm/research-queue?limit=${limit}`, undefined, researchQueueResponse);
+    },
+    /** POST /gtm/research-result (3.2): n8n saves the brief, reveals emails with Apollo and stores the sequences. */
+    postResearchResult: async (r: ResearchResultRequest) => call('POST', '/gtm/research-result', researchResultRequest.parse(r), researchResultResponse),
   };
 }
 export type N8nClient = ReturnType<typeof n8nClient>;

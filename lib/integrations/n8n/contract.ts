@@ -134,3 +134,99 @@ export const feedbackRequest = z.object({
 });
 export type FeedbackRequest = z.infer<typeof feedbackRequest>;
 export const feedbackResponse = z.object({ ok: z.literal(true), matched: z.number().int().min(0) });
+
+// Research worker <-> n8n (docs/phases/PHASE_CLAUDE_RESEARCH.md section 3; built by the owner in n8n workflow 5) ------
+
+export const RESEARCH_QUEUE_MAX = 5;
+export const RESEARCH_STATUSES = ['Briefed', 'No Contacts', 'Research Failed'] as const;
+export type ResearchStatus = (typeof RESEARCH_STATUSES)[number];
+export const PROOF_KINDS = ['cost', 'handover'] as const;
+
+const anyText = z.preprocess((v) => (v == null ? '' : typeof v === 'number' ? String(v) : v), z.string().trim().max(20_000));
+export const queueLeader = z.object({
+  apolloId: str(120),
+  firstName: anyText,
+  lastNameHint: anyText,
+  title: anyText,
+});
+export const queueAccount = z.object({
+  domain,
+  company: str(200),
+  industry: anyText,
+  employees: z.preprocess((v) => (v == null || v === '' ? null : v), z.union([z.number(), z.string()]).nullable()),
+  revenue: anyText,
+  country: anyText,
+  whatVendorRuns: anyText,
+  relationshipConfidence: anyText,
+  confidenceReason: anyText,
+  abVariant: variant,
+  vendorTerms: z.array(z.string().trim()).default([]),
+  leaders: z.array(queueLeader).max(50).default([]),
+});
+const limits = z.object({
+  email1MaxWords: z.number().int().positive(),
+  email2MaxWords: z.number().int().positive(),
+  email3MaxWords: z.number().int().positive(),
+  linkedin1MaxChars: z.number().int().positive(),
+  linkedin2MaxWords: z.number().int().positive(),
+  maxContacts: z.number().int().positive(),
+});
+export const researchConfig = z.object({
+  version: z.union([z.string(), z.number()]),
+  briefSystem: str(50_000),
+  draftSystem: str(50_000),
+  criticSystem: str(50_000),
+  proofLines: z.object({ cost: str(500), handover: str(500) }),
+  proofByRole: z.record(z.string().trim().toUpperCase(), z.enum(PROOF_KINDS)).refine((r) => Object.keys(r).length > 0, 'proofByRole is empty'),
+  variantQuestions: z.object({ A: str(500), B: str(500) }),
+  limits,
+  bannedPhrases: z.array(z.string()).default([]),
+  howFoundPattern: z.string().default(''),
+  criticismPattern: z.string().default(''),
+  cadence: z.unknown().optional(),
+});
+export type ResearchConfig = z.infer<typeof researchConfig>;
+export type QueueAccount = z.infer<typeof queueAccount>;
+/** Accounts are checked one by one by the worker (one bad row must not drop the batch); config must be whole. */
+export const researchQueueResponse = z.object({ accounts: z.array(z.unknown()).max(RESEARCH_QUEUE_MAX), config: researchConfig });
+
+const draftEmail = z.object({ subject: z.string(), body: z.string() });
+export const researchResultContact = z.object({
+  apolloId: str(120),
+  roleType: z.string(),
+  roleAngle: z.string(),
+  hook: z.string(),
+  hookSource: z.string(),
+  hookIsPersonal: z.boolean(),
+  sequence: z.object({
+    proofLine: z.string(),
+    email1: draftEmail,
+    email2: draftEmail,
+    email3: draftEmail,
+    linkedin1: z.string(),
+    linkedin2: z.string(),
+    draftBasis: z.string(),
+    lintIssues: z.array(z.string()),
+  }),
+});
+export const researchResultRequest = z.object({
+  domain,
+  status: z.enum(RESEARCH_STATUSES),
+  platformName: z.string(),
+  platformDescription: z.string(),
+  platformUsers: z.string(),
+  inHouseEngineering: z.string(),
+  companyNews: z.string(),
+  brief: z.string(),
+  briefSources: z.array(z.string()),
+  abVariant: variant,
+  model: z.string(),
+  contacts: z.array(researchResultContact),
+});
+export type ResearchResultRequest = z.infer<typeof researchResultRequest>;
+export const researchResultResponse = z.object({
+  ok: z.boolean(),
+  domain: z.string(),
+  status: z.string(),
+  contacts: z.array(z.object({ apolloId: z.string(), emailFound: z.boolean().optional(), sequenceStatus: z.string().optional() })).default([]),
+});

@@ -1,0 +1,61 @@
+{
+  "_comment": "SYNTHETIC test data only (.example domains, invented people). Shape of GET /gtm/research-queue (docs/phases/PHASE_CLAUDE_RESEARCH.md 3.1). Used by unit tests and by npm run n8n:research -- --dry-run.",
+  "accounts": [
+    {
+      "domain": "fixture-freight.example",
+      "company": "Fixture Freight Co",
+      "industry": "logistics",
+      "employees": 850,
+      "revenue": "220M",
+      "country": "United States",
+      "whatVendorRuns": "Probe Offshore Services runs the dealer portal and the driver app for Fixture Freight.",
+      "relationshipConfidence": "high",
+      "confidenceReason": "A Probe Offshore Services case study names the dealer portal; probeoffshore.example lists the logo.",
+      "abVariant": "A",
+      "vendorTerms": ["Probe Offshore Services", "probeoffshore.example"],
+      "leaders": [
+        { "apolloId": "fixture-apollo-101", "firstName": "Avery", "lastNameHint": "S.", "title": "Chief Financial Officer" },
+        { "apolloId": "fixture-apollo-102", "firstName": "Jordan", "lastNameHint": "K.", "title": "Chief Operating Officer" },
+        { "apolloId": "fixture-apollo-103", "firstName": "Riley", "lastNameHint": "M.", "title": "Chief Technology Officer" },
+        { "apolloId": "fixture-apollo-104", "firstName": "Casey", "lastNameHint": "D.", "title": "Chief Executive Officer" }
+      ]
+    },
+    {
+      "domain": "fixture-clinics.example",
+      "company": "Fixture Clinics Group",
+      "industry": "healthcare services",
+      "employees": "430",
+      "revenue": "75M",
+      "country": "United States",
+      "whatVendorRuns": "An offshore partner (Probe Offshore Services) maintains the patient booking app.",
+      "relationshipConfidence": "medium",
+      "confidenceReason": "Clutch review by a Fixture Clinics manager.",
+      "abVariant": "B",
+      "vendorTerms": ["Probe Offshore Services", "probeoffshore.example"],
+      "leaders": [
+        { "apolloId": "fixture-apollo-201", "firstName": "Morgan", "lastNameHint": "T.", "title": "Chief Executive Officer" },
+        { "apolloId": "fixture-apollo-202", "firstName": "Quinn", "lastNameHint": "L.", "title": "Chief Operating Officer" }
+      ]
+    }
+  ],
+  "config": {
+    "version": "fixture-1",
+    "briefSystem": "You research one company for a B2B outreach. Use the web to find what custom software the company runs, who uses it, whether it has in-house engineering, and recent company news. Pick up to 3 of the listed leaders who would care, with a role angle and one hook each. Never name or guess the outside partner. Answer only with the JSON asked for.",
+    "draftSystem": "You write a plain-text, 5-touch outreach sequence (3 emails, 2 LinkedIn messages) for one executive. Use the proof line and the variant question verbatim in email 1. One ask: a 20-minute call or a $1,000 delivery audit. No links in email 1. Never say how we found them. Never criticise anyone. No flattery.",
+    "criticSystem": "You review an outreach sequence against the rules and the listed rule failures. Return the full corrected sequence in the same JSON shape. Change only what breaks a rule or reads badly.",
+    "proofLines": {
+      "cost": "One client's 62-person vendor team is now 35, heading to 17.",
+      "handover": "We take over delivery in under 8 weeks."
+    },
+    "proofByRole": { "CEO": "cost", "CFO": "cost", "CTO": "handover", "COO": "handover" },
+    "variantQuestions": {
+      "A": "Is {platform} costing more each year to keep running than it did to build?",
+      "B": "How long does a change to {platform} take to reach users today?"
+    },
+    "limits": { "email1MaxWords": 90, "email2MaxWords": 150, "email3MaxWords": 150, "linkedin1MaxChars": 300, "linkedin2MaxWords": 60, "maxContacts": 3 },
+    "bannedPhrases": ["I hope this finds you well", "circle back", "synergy", "game-changer"],
+    "howFoundPattern": "(we|I) (noticed|saw|found|came across) (that )?(you|your)",
+    "criticismPattern": "\\b(poor|bad|failing|struggling|terrible) (vendor|partner|team|quality)\\b",
+    "cadence": { "email1": 0, "linkedin1": 2, "email2": 4, "linkedin2": 7, "email3": 10 }
+  }
+}

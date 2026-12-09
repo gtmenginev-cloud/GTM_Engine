@@ -102,3 +102,40 @@ test('decisions are queued where they happen: approve (and approve similar), rej
   assert.match(exec, /enqueueN8nFeedback\(db, t\.artifact_id, c\.classification === 'bounce' \? 'bounced' : 'replied'/);
   assert.match(read('lib/jobs/worker.ts'), /'n8n\.feedback': \(db, j\) => sendN8nFeedback\(db, j\.payload\)/);
 });
+
+const queueFixture = () => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'research-queue.example.json'), 'utf8'));
+
+test('research queue: GET with limit, config validated whole, accounts left for the worker to check one by one', async () => {
+  const fixture = queueFixture();
+  const { f, calls } = fakeFetch(() => ok({ ...fixture, accounts: [...fixture.accounts, { domain: 'not a domain' }] }));
+  const n8n = n8nClient({ env, fetch: f });
+  const q = await n8n.researchQueue(3);
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].url, 'https://n8n.example/webhook/gtm/research-queue?limit=3');
+  assert.equal(calls[0].headers.get('x-gtm-secret'), SECRET);
+  assert.equal(q.accounts.length, 3);
+  assert.equal(q.config.limits.email1MaxWords, 90);
+  assert.deepEqual(q.config.proofByRole, { CEO: 'cost', CFO: 'cost', CTO: 'handover', COO: 'handover' });
+  // limit outside 1..5 never reaches n8n (the queue marks rows Researching)
+  for (const bad of [0, 6, 2.5]) assert.throws(() => n8n.researchQueue(bad), /limit must be 1 to 5/);
+  assert.equal(calls.length, 1);
+  // a config that is not whole is a bad response, not a partial batch
+  const broken = n8nClient({ env, fetch: fakeFetch(() => ok({ accounts: [], config: { ...fixture.config, limits: undefined } })).f });
+  await assert.rejects(broken.researchQueue(1), N8nBadResponseError);
+});
+
+test('research result: body validated before sending; reply shape and 400 { error } surfaced', async () => {
+  const body = {
+    domain: 'https://www.fixture-freight.example/', status: 'No Contacts' as const, platformName: '', platformDescription: '', platformUsers: '', inHouseEngineering: '',
+    companyNews: '', brief: '## Fixture', briefSources: [], abVariant: 'A' as const, model: 'fixture-model', contacts: [],
+  };
+  const { f, calls } = fakeFetch(() => ok({ ok: true, domain: 'fixture-freight.example', status: 'No Contacts', contacts: [] }));
+  const r = await n8nClient({ env, fetch: f }).postResearchResult(body);
+  assert.equal(r.ok, true);
+  assert.equal(calls[0].url, 'https://n8n.example/webhook/gtm/research-result');
+  assert.equal((calls[0].body as { domain: string }).domain, 'fixture-freight.example');
+  await assert.rejects(n8nClient({ env, fetch: f }).postResearchResult({ ...body, status: 'Done' as never }));
+  assert.equal(calls.length, 1, 'a bad status never reaches n8n');
+  const rejected = n8nClient({ env, fetch: fakeFetch(() => ok({ error: 'apolloId not in leaders' }, 400)).f });
+  await assert.rejects(rejected.postResearchResult(body), (e: Error) => e instanceof N8nHttpError && /apolloId not in leaders/.test(e.message));
+});

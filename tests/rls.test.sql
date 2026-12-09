@@ -95,13 +95,13 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'PASS: browser sessions cannot insert events directly';
 end $$;
 
--- 8. Domain restriction ------------------------------------------------------------------
+-- 8. Domain restriction (D29: the allowed list includes gmail.com, so test a domain outside it) ---
 select pg_temp.reset_role();
 do $$ begin
   insert into auth.users (instance_id, id, aud, role, email) values
-    ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'someone@gmail.com');
-  raise exception 'FAIL: non-indexnine user was created';
-exception when insufficient_privilege then raise notice 'PASS: non-indexnine.com sign-up rejected';
+    ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'someone@not-allowed.example');
+  raise exception 'FAIL: user from a domain outside allowed_email_domain was created';
+exception when insufficient_privilege then raise notice 'PASS: sign-up from a domain outside allowed_email_domain rejected';
 end $$;
 insert into auth.users (instance_id, id, aud, role, email) values
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'new.person@indexnine.com');

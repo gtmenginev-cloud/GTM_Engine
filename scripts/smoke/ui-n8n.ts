@@ -98,6 +98,23 @@ try {
   check(await page.getByRole('row', { name: /Sequences\s+9/ }).count() === 1, 'pipeline counts from GET /gtm/status');
   check(await page.getByText(/Last updated/).count() === 1, '"last updated" time shown');
   await shot(page, 'n8n-panel');
+
+  // Research briefs (PHASE_CLAUDE_RESEARCH.md section 5): on the tab, then on the account page --------------------
+  const briefs = page.getByRole('region', { name: /Research briefs/ });
+  check(await briefs.getByText('Fixture Freight Co').count() === 1, 'research brief listed for the account that sent one');
+  check(await briefs.getByText(/Researched by fixture-model-1 · .* · 2 sources/).count() === 1, 'the list says which model researched it and how many sources');
+  await briefs.getByText('Fixture Freight Co').click();
+  check(await briefs.getByRole('link', { name: 'fixture-freight.example/news' }).count() === 1, 'expanded brief lists its sources as links');
+  check(await briefs.getByText(/Vendor Probe Services/).count() === 0 && await briefs.getByText(/an outside partner runs the portal/).count() === 1, 'the vendor is scrubbed out of the stored brief');
+  await shot(page, 'n8n-briefs');
+  await briefs.getByRole('link', { name: 'Open the account' }).click();
+  await page.waitForURL(/\/crm\/accounts\/.+tab=research/);
+  const card = page.getByRole('region', { name: 'Research brief' });
+  check(await card.getByRole('heading', { name: 'Fixture brief' }).count() === 1, 'account page Research tab shows the brief');
+  check(await card.getByText(/Researched by fixture-model-1/).count() === 1, 'account page shows which model researched it');
+  check(await page.getByRole('cell', { name: 'account brief' }).count() === 0, 'brief rows are not repeated in the answers table');
+  await shot(page, 'account-brief');
+  await page.goto(`${base}/outbound/${campaignId}`);
   await page.getByRole('button', { name: '1c Filter and match' }).click();
   const dialog = page.getByRole('alertdialog');
   check(await dialog.getByText('Start 1c Filter and match in n8n?').count() === 1, 'run stage asks for confirmation');

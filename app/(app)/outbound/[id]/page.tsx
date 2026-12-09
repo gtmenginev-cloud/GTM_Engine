@@ -6,6 +6,8 @@ import { RecipeEditor } from '@/components/outbound/RecipeEditor';
 import { ResearchTable } from '@/components/outbound/ResearchTable';
 import { RunResearch } from '@/components/outbound/RunResearch';
 import { VendorDisplacementPanel } from '@/components/outbound/VendorDisplacementPanel';
+import { ResearchBriefList } from '@/components/ResearchBrief';
+import { loadCampaignBriefs } from '@/lib/outbound/briefs';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/db/admin';
@@ -67,6 +69,7 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
   const sqls = (ev ?? []).filter((e) => e.kind === 'kpi.qualified_outcome').length;
   const deliv = await loadDeliverability(supabase, chain.campaign.sender_mailbox_id);
   const board = tab === 'gates' ? await loadGateBoard(supabase, id) : null;
+  const briefs = tab === N8N_TAB.key ? await loadCampaignBriefs(supabase, id) : [];
   const status = CAMPAIGN_STATUS[chain.campaign.status] ?? chain.campaign.status;
   const tag = (t: string) => <Pill tone="neutral">{t}</Pill>;
 
@@ -99,6 +102,7 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
       </nav>
 
       {tab === N8N_TAB.key && <VendorDisplacementPanel canOperate={operate} />}
+      {tab === N8N_TAB.key && <ResearchBriefList items={briefs} />}
 
       {tab === 'research' && (
         <>

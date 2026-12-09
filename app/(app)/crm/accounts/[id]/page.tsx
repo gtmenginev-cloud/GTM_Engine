@@ -4,6 +4,9 @@ import { ConfidenceIndicator } from '@/components/ConfidenceIndicator';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Pill, S } from '@/components/design';
 import { AccountActions, DealPanel } from '@/components/crm/AccountActions';
+import { ResearchBriefCard } from '@/components/ResearchBrief';
+import { BRIEF_KEY_SET } from '@/lib/integrations/n8n/constants';
+import { briefFromAnswers } from '@/lib/integrations/n8n/brief-view';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/db/server';
@@ -42,6 +45,8 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
     db.from('billing_records').select('period, amount').eq('account_id', id).order('period', { ascending: false }).limit(1),
     a.parent_account_id ? db.from('accounts').select('id, name').eq('id', a.parent_account_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const researchBrief = briefFromAnswers(answers ?? []);
+  const tableAnswers = (answers ?? []).filter((r) => !BRIEF_KEY_SET.has(r.question_key));
   const lock = activeLocks((locks ?? []).map((l) => ({ lockType: l.lock_type, heldBy: l.held_by, until: l.until, viaFamily: false })))[0];
   const liveSignal = (signals ?? []).find((s) => Date.now() - new Date(s.detected_at).getTime() < 60 * 864e5);
   const lastTouch = (acts ?? []).find((x) => x.kind !== 'note');
@@ -82,6 +87,7 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
               <div><strong style={{ color: 'var(--color-heading)' }}>Last touch</strong><div>{lastTouch ? `${lastTouch.summary} (${fmtWhen(lastTouch.occurred_at)}).` : 'None yet.'}</div></div>
               <div><strong style={{ color: 'var(--color-heading)' }}>Next step</strong><div>{openDeal?.next_step ?? (drafts?.find((d) => d.status === 'pending_approval') ? <Link href={inboxItemPath(drafts.find((d) => d.status === 'pending_approval')!.id)}>Draft waiting in the Inbox</Link> : 'None set.')}</div></div>
             </div>
+            {researchBrief && <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/crm/accounts/${id}?tab=research`}>Research brief</Link> <span style={S.muted}>by {researchBrief.model ?? 'model not reported'}</span></p>}
           </section>
           <nav aria-label="Account sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
             {TABS.map((t) => (
@@ -123,19 +129,20 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
                 : <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>No warm path recorded. Referral matching (colleagues, clients, past-client champions) arrives with the Referrals engine.</p>}
             </div>
           )}
+          {tab === 'research' && researchBrief && <ResearchBriefCard view={researchBrief} />}
           {tab === 'research' && (
             <div className="card table-wrap" style={{ padding: 0 }}>
               <table className="table">
                 <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Quote and source</th><th scope="col">Confidence</th><th scope="col">By</th></tr></thead>
                 <tbody>
-                  {(answers ?? []).map((r) => (
+                  {tableAnswers.map((r) => (
                     <tr key={r.question_key + r.campaign_id}>
                       <td>{r.question_key.replace(/_/g, ' ')}</td><td style={{ fontWeight: 600 }}>{r.value}</td>
                       <td>{r.quote && <div className="muted-sm">“{r.quote}”</div>}{r.source_url?.startsWith('http') && <a href={r.source_url} target="_blank" rel="noopener noreferrer">{new URL(r.source_url).hostname}</a>}</td>
-                      <td><ConfidenceIndicator value={r.confidence} /></td><td>{r.overridden_by ? 'Person (override)' : r.author === 'claude' ? 'Claude' : 'Agent'}</td>
+                      <td><ConfidenceIndicator value={r.confidence} /></td><td>{r.overridden_by ? 'Person (override)' : r.author === 'claude' ? 'Claude' : r.author === 'automation' ? 'n8n' : 'Agent'}</td>
                     </tr>
                   ))}
-                  {!answers?.length && <tr><td colSpan={5} className="muted">Not researched yet.</td></tr>}
+                  {!tableAnswers.length && <tr><td colSpan={5} className="muted">Not researched yet.</td></tr>}
                 </tbody>
               </table>
             </div>

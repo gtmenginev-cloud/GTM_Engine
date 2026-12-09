@@ -54,6 +54,8 @@ export const syncItem = z.object({
     evidenceUrl: optUrl,
     brief: optStr(8000),
     briefSources: z.array(z.httpUrl().max(2000)).max(30).optional(),
+    /** Which model researched the brief (PHASE_CLAUDE_RESEARCH.md section 5), as the research worker posted it. */
+    researchModel: optStr(120),
     abVariant: optVariant,
   }),
   /** Internal only: stored as the incumbent_vendor research answer, never placed in a prompt or a draft. */

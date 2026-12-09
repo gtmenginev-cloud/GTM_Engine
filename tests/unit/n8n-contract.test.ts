@@ -28,6 +28,8 @@ test('unknown keys are ignored and strings trimmed and normalised', () => {
   assert.equal(b.contact.email, 'jordan.sampleton@sample-dealer.example');
   assert.equal(b.sequence.variant, 'B');
   assert.equal(b.sequence.email2, undefined);
+  assert.equal(a.account.researchModel, 'fixture-model-1');
+  assert.equal(b.account.researchModel, undefined, 'researchModel is optional: older n8n sync payloads still pass');
 });
 
 test('invalid items fail with field paths only, never values', () => {

@@ -21,3 +21,7 @@ export const externalRef = {
   email: (key: string, n: 1 | 2 | 3) => `${key}:${n}`,
   linkedin: (key: string, n: 1 | 2) => `${key}:li${n}`,
 };
+
+/** Research answer keys for the account brief synced from n8n (PHASE_CLAUDE_RESEARCH.md section 5). */
+export const BRIEF_KEYS = { brief: 'account_brief', sources: 'brief_sources', model: 'research_model' } as const;
+export const BRIEF_KEY_SET: ReadonlySet<string> = new Set(Object.values(BRIEF_KEYS));

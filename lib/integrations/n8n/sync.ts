@@ -4,7 +4,7 @@ import { footer } from '@/lib/drafts/footer';
 import { storeExternalDraft } from '@/lib/drafts/store';
 import { mentionsVendor } from '@/lib/guards/deterministic';
 import { syncItem, issuePaths, type SyncItem, type SyncResult } from './contract';
-import { N8N_COHORT_LABEL, VD_CAMPAIGN_NAME, VD_PROOF, externalRef } from './constants';
+import { BRIEF_KEYS, N8N_COHORT_LABEL, VD_CAMPAIGN_NAME, VD_PROOF, externalRef } from './constants';
 import { INCUMBENT_VENDOR_KEY } from './fence';
 
 export { N8N_COHORT_LABEL, VD_CAMPAIGN_NAME, VD_PROOF, VD_SEQUENCE, externalRef } from './constants';
@@ -130,6 +130,11 @@ async function syncOne(db: SupabaseClient, campaign: Campaign, item: SyncItem, c
     { question_key: 'platform_users', value: a.platformUsers, quote: null, source_url: a.briefSources?.[0] ?? null, confidence: 70 },
     { question_key: 'in_house_engineering', value: a.inHouseEngineering, quote: null, source_url: a.briefSources?.[0] ?? null, confidence: 70 },
     { question_key: 'relationship_confidence', value: a.relationshipConfidence, quote: a.confidenceReason ?? null, source_url: a.evidenceUrl ?? null, confidence: CONFIDENCE[a.relationshipConfidence ?? ''] ?? 50 },
+    // The research brief, its sources (one URL a line) and the model that wrote it (PHASE_CLAUDE_RESEARCH.md section 5).
+    // Research answers on an n8n account sit behind the real-data fence (D65) like every other row here.
+    { question_key: BRIEF_KEYS.brief, value: a.brief, quote: null, source_url: a.briefSources?.[0] ?? null, confidence: 70 },
+    { question_key: BRIEF_KEYS.sources, value: a.briefSources?.length ? a.briefSources.join('\n') : undefined, quote: null, source_url: a.briefSources?.[0] ?? null, confidence: 70 },
+    { question_key: BRIEF_KEYS.model, value: a.researchModel, quote: null, source_url: null, confidence: 70 },
   ].filter((x) => x.value);
   const rows = [
     ...answers.map((x) => ({ ...x, account_id: accountId, campaign_id: campaign.id })),

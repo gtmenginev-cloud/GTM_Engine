@@ -166,11 +166,15 @@ export function vendorMatchTerms(raw: readonly string[]): string[] {
  * The incumbent vendor is internal only (PHASE_N8N_BRIDGE.md section 3.5): a draft that names it, or its domain, fails.
  * The detail never repeats the name: guard results are readable by every member, the vendor field is not.
  */
+/** True when the text names the vendor (any of `vendorMatchTerms`), case-insensitive, on word boundaries. */
+export function mentionsVendor(text: string, vendorTerms: readonly string[]): boolean {
+  const t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  return vendorMatchTerms(vendorTerms).some((v) => new RegExp(`(^|[^a-z0-9])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s-]+')}($|[^a-z0-9])`).test(t));
+}
+
 export function vendorName(c: GuardContext): GuardResult {
-  const terms = vendorMatchTerms(c.vendorTerms ?? []);
-  if (!terms.length) return { guard: 'vendor_name', result: 'pass', detail: 'No incumbent vendor on file' };
-  const text = `${c.draft.subject}\n${c.draft.body}`.toLowerCase().replace(/[\u2018\u2019]/g, "'");
-  const hit = terms.some((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s-]+')}($|[^a-z0-9])`).test(text));
+  if (!vendorMatchTerms(c.vendorTerms ?? []).length) return { guard: 'vendor_name', result: 'pass', detail: 'No incumbent vendor on file' };
+  const hit = mentionsVendor(`${c.draft.subject}\n${c.draft.body}`, c.vendorTerms ?? []);
   if (hit) return { guard: 'vendor_name', result: 'fail', detail: "Names the incumbent vendor or its domain (internal only). Remove it; never name the vendor to a prospect." };
   return { guard: 'vendor_name', result: 'pass', detail: 'Incumbent vendor not named' };
 }

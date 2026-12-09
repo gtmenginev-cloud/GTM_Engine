@@ -15,7 +15,8 @@ export type InboxItem = {
 export async function loadInbox(db: SupabaseClient, userId: string): Promise<InboxItem[]> {
   const { data: arts } = await db.from('artifacts')
     .select('id, cohort, status, created_at, current_version, author_kind, sequence_step, account_id, accounts(id, name), people(full_name, title, email), approvals(approver_user_id, state, decided_at), campaigns(name, offers(name), mailboxes(address, provider))')
-    .eq('kind', 'email').order('created_at', { ascending: false }).limit(200);
+    // Stored later steps (status 'draft', e.g. n8n email 2 and 3) are not approval requests until their step comes due.
+    .eq('kind', 'email').neq('status', 'draft').order('created_at', { ascending: false }).limit(200);
   if (!arts?.length) return [];
   const ids = arts.map((a) => a.id);
   const [{ data: vers }, { data: profiles }, { data: touches }] = await Promise.all([

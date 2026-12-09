@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Next 16 Proxy (formerly middleware): refreshes the Supabase session cookie on every request and sends
  * signed-out users to /login. Authorization (roles, domain) is enforced in lib/auth and by RLS, not here.
  */
-const PUBLIC_PREFIXES = ['/login', '/auth/', '/api/worker', '/api/mcp', '/api/webhooks', '/no-access'];
+const PUBLIC_PREFIXES = ['/login', '/auth/', '/api/worker', '/api/mcp', '/api/webhooks', '/api/integrations/n8n/sync', '/no-access'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

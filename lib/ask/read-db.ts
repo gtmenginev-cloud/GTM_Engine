@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { FENCED_TABLES, FENCE_FIELD, INCUMBENT_VENDOR_KEY, geminiPaid } from '@/lib/integrations/n8n/fence';
 
 /**
  * Read-only view of the signed-in user's Supabase client for Ask tools (DECISIONS D45).
@@ -10,6 +11,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  *   research_answers.cost (hidden by a column grant), proof_items.client_name (never shown; anonymized descriptors only),
  *   profiles.email.
  * - RLS still applies on top: the client is the user's own (createClient()), never the service role.
+ * - Real-data fence (D65): unless GEMINI_PAID=true, every fenced table in the select list, embeds included, gets
+ *   `real_data=eq.false`, so n8n-origin rows (real prospects) never reach a tool result or the model. The incumbent
+ *   vendor research answer is hidden from Ask always.
  */
 const COMMON = ['id', 'created_at'];
 export const READ_ALLOW: Record<string, readonly string[]> = {
@@ -62,29 +66,44 @@ function splitTop(s: string): string[] {
   return [...out, cur];
 }
 
-/** Throws unless every table and column in the select list (embeds included) is allowlisted. No `*`, aliases or casts. */
-export function checkSelect(table: string, columns: string): void {
+/**
+ * Throws unless every table and column in the select list (embeds included) is allowlisted. No `*`, aliases or casts.
+ * Returns every table read with its embed path ('' for the top level, 'artifacts.accounts' for a nested embed).
+ */
+export function checkSelect(table: string, columns: string, path = ''): { path: string; table: string }[] {
   const allowed = READ_ALLOW[table];
   if (!allowed) throw new ReadDbError(`Table "${table}" is not readable by Ask.`);
+  const read = [{ path, table }];
   for (const raw of splitTop(columns)) {
     const token = raw.trim();
     const embed = /^([a-z_]+)(?:!inner)?\(([\s\S]*)\)$/.exec(token);
-    if (embed) checkSelect(embed[1], embed[2]);
+    if (embed) read.push(...checkSelect(embed[1], embed[2], path ? `${path}.${embed[1]}` : embed[1]));
     else if (/^[a-z_]+$/.test(token)) {
       if (!COMMON.includes(token) && !allowed.includes(token)) throw new ReadDbError(`Column "${table}.${token}" is not readable by Ask.`);
     } else throw new ReadDbError(`Unsupported select item "${token.slice(0, 40)}".`);
   }
+  return read;
 }
 
 export type ReadDb = {
   select(table: string, columns: string, opts?: { count?: 'exact'; head?: boolean }): ReturnType<ReturnType<SupabaseClient['from']>['select']>;
 };
 
-export function readDb(client: SupabaseClient): ReadDb {
+/** `env` decides the fence: only GEMINI_PAID=true lets real (n8n) rows through. */
+export function readDb(client: SupabaseClient, env: Record<string, string | undefined> = process.env): ReadDb {
+  const fence = !geminiPaid(env);
   return Object.freeze({
     select(table: string, columns: string, opts?: { count?: 'exact'; head?: boolean }) {
-      checkSelect(table, columns);
-      return client.from(table).select(columns, opts);
+      const read = checkSelect(table, columns);
+      // A narrow view of the builder: chaining the generic PostgREST types here is too deep for tsc (TS2589).
+      type Filterable = { eq(column: string, value: unknown): Filterable; neq(column: string, value: unknown): Filterable };
+      let q = client.from(table).select(columns, opts) as unknown as Filterable;
+      for (const r of read) {
+        const col = (c: string) => (r.path ? `${r.path}.${c}` : c);
+        if (fence && FENCED_TABLES.has(r.table)) q = q.eq(col(FENCE_FIELD), false);
+        if (r.table === 'research_answers') q = q.neq(col('question_key'), INCUMBENT_VENDOR_KEY);
+      }
+      return q as unknown as ReturnType<ReadDb['select']>;
     },
   });
 }

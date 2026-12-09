@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import { loadDeliverability } from '@/lib/gates/run';
+import { JUDGE_SKIPPED_DETAIL, geminiPaid, isRealArtifact } from '@/lib/integrations/n8n/fence';
 import { loadEffectiveRecipe } from '@/lib/research/load';
 import { runDeterministicGuards } from './deterministic';
 import { llmJudge } from './judge';
@@ -64,12 +65,15 @@ export async function loadGuardContext(db: SupabaseClient, artifactId: string, v
 
 /**
  * Runs all guards for a version and writes guard_runs. Deterministic first, then the LLM judge (draft phase only,
- * and only if the deterministic guards pass, to save tokens). Returns the results; failures are always visible.
+ * and only if the deterministic guards pass, to save tokens; never for real n8n data without GEMINI_PAID=true). Returns the results; failures are always visible.
  */
 export async function runGuards(db: SupabaseClient, artifactId: string, versionId: string, phase: Phase, opts: { llm?: LLMProvider | null; judge?: boolean } = {}): Promise<GuardResult[]> {
   const { ctx, persona, industry } = await loadGuardContext(db, artifactId, versionId, phase);
   const results = runDeterministicGuards(ctx);
-  if (phase === 'draft' && opts.judge !== false) {
+  if (phase === 'draft' && opts.judge !== false && !geminiPaid() && (await isRealArtifact(db, artifactId))) {
+    // Real-data fence (D65): real prospect data (n8n) never goes to the free-tier Gemini. Deterministic guards still ran.
+    results.push({ guard: 'llm_judge', result: 'warn', detail: JUDGE_SKIPPED_DETAIL });
+  } else if (phase === 'draft' && opts.judge !== false) {
     let llm = opts.llm;
     if (llm === undefined) llm = process.env.GEMINI_API_KEY ? new GeminiProvider({ db, hardCap: true }) : null;
     if (results.every((r) => r.result !== 'fail')) {

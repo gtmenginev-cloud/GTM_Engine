@@ -50,11 +50,13 @@ test('ReadDb allows only listed tables and columns, embeds included', () => {
 
 test('ReadDb and the loader adapter expose select only', () => {
   const calls: string[] = [];
-  const fake = { from: (t: string) => ({ select: (c: string) => { calls.push(`${t}:${c}`); return 'builder'; }, insert: () => assert.fail('insert'), update: () => assert.fail('update'), delete: () => assert.fail('delete') }), rpc: () => assert.fail('rpc') };
+  // Chainable like a PostgREST builder: the read layer adds the real-data fence filters (D65) with eq/neq.
+  const builder: Record<string, unknown> = { eq: () => builder, neq: () => builder };
+  const fake = { from: (t: string) => ({ select: (c: string) => { calls.push(`${t}:${c}`); return builder; }, insert: () => assert.fail('insert'), update: () => assert.fail('update'), delete: () => assert.fail('delete') }), rpc: () => assert.fail('rpc') };
   const db = readDb(fake as never);
   assert.deepEqual(Object.keys(db), ['select']);
   assert.ok(Object.isFrozen(db));
-  assert.equal(db.select('accounts', 'id, name') as unknown, 'builder');
+  assert.equal(db.select('accounts', 'id, name') as unknown, builder);
   const client = selectOnlyClient(db) as unknown as { from: (t: string) => Record<string, unknown>; rpc?: unknown };
   assert.deepEqual(Object.keys(client.from('accounts')), ['select']);
   assert.equal(client.rpc, undefined);

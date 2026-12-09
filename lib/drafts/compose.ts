@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { geminiPaid, isRealAccount } from '@/lib/integrations/n8n/fence';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import { runGuards } from '@/lib/guards/run';
@@ -44,6 +45,8 @@ export async function composeStep1(db: SupabaseClient, args: { campaignId: strin
   ]);
   if (!acc || !person) throw new Error('Account or person not found');
   if (existing) return { skipped: 'Draft already exists for this contact' };
+  // Real-data fence (D65): real prospect data (n8n) is never sent to the free-tier Gemini.
+  if (!geminiPaid() && (await isRealAccount(db, acc.id))) return { skipped: 'Real prospect data (n8n): not drafted with the free-tier Gemini' };
   const signal = (sigs ?? []).find((s) => Date.now() - new Date(s.detected_at).getTime() < 60 * 864e5) ?? null;
   const proof = (proofs ?? [])[0] ?? null;
   if (!signal) return { skipped: 'No live signal (Gate 2)' };

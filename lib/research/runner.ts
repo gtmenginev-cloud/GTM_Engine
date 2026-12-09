@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { geminiPaid, isRealAccount } from '@/lib/integrations/n8n/fence';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import type { Meter } from '@/lib/providers/meter';
@@ -66,6 +67,8 @@ export async function runAccountResearch(
   if (stage0Qs.length) await saveAnswers(db, accountId, campaignId, stage0Qs.map((q) => crmAnswer(q, acc)), { credits: 0, tokens: 0 }, recipe);
   if (!s0.pass) return done('stopped', 0, s0.reasons.join('; '));
   if (maxStage < 1) return done('passed', 0, null);
+  // Real-data fence (D65): stages 1 and 2 send page text about the account to Gemini; never for real n8n data on the free tier.
+  if (!geminiPaid() && (await isRealAccount(db, accountId))) return done('stopped', 0, 'Real prospect data (n8n): not researched with the free-tier Gemini');
 
   const p: Providers = providers ?? { llm: new GeminiProvider(meter), web: new FirecrawlProvider(meter) };
   const company = { name: acc.name, domain: acc.domain };

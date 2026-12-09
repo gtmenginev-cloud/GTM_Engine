@@ -4,6 +4,7 @@ import { runGuards } from '@/lib/guards/run';
 import { deliveryAddress, mailProvider, senderAddress } from '@/lib/mail';
 import { newMessageId } from '@/lib/mail/mime';
 import type { MailProvider } from '@/lib/mail/types';
+import { geminiPaid, isRealTouch } from '@/lib/integrations/n8n/fence';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import { classifyReply } from '@/lib/replies/classify';
@@ -74,7 +75,9 @@ export async function executeTouch(db: SupabaseClient, touchId: string, provider
 export async function processIncoming(db: SupabaseClient, touchId: string, msg: { providerMessageId: string; from: string; receivedAt: string; text: string }, llm?: LLMProvider | null) {
   const { data: dup } = await db.from('replies').select('id').eq('provider_message_id', msg.providerMessageId).maybeSingle();
   if (dup) return { id: dup.id, duplicate: true };
-  const model = llm !== undefined ? llm : process.env.GEMINI_API_KEY ? new GeminiProvider({ db, hardCap: true }) : null;
+  // Real-data fence (D65): a reply to an email for a real (n8n) draft is classified by the rules only on the free tier.
+  const fenced = !geminiPaid() && (await isRealTouch(db, touchId));
+  const model = fenced ? null : llm !== undefined ? llm : process.env.GEMINI_API_KEY ? new GeminiProvider({ db, hardCap: true }) : null;
   const c = await classifyReply(model, msg.from, msg.text);
   const { data: t } = await db.from('touches').select('artifact_id, artifacts(account_id, person_id, campaign_id)').eq('id', touchId).single();
   const a = t?.artifacts as unknown as { account_id: string; person_id: string; campaign_id: string } | null;

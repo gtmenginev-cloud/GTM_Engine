@@ -2,6 +2,8 @@ import 'server-only';
 import { gmailAccessToken, gmailPlainText, type GmailPart } from './gmail';
 import { MAX_CHARS_PER_MAIL, findLabelId, listParams, resolveMailScope, type InboxMail, type MailScope } from './inbox-query';
 import { stripQuoted } from './mime';
+import { geminiPaid } from '@/lib/integrations/n8n/fence';
+import { mailRefs, realMessageIds, refersToRealMail } from '@/lib/integrations/n8n/fence-mail';
 
 /**
  * Read-only Gmail for Ask (DECISIONS D43, D45, D46). Gmail API reference (read 1 Dec 2026):
@@ -15,6 +17,8 @@ import { stripQuoted } from './mime';
  * labels). Inbox mode (only with GEMINI_PAID=true) lists INBOX without spam and trash. Each message's labels are
  * checked again. The 30 s poll fetches headers only, and only for ids it has not seen; bodies are fetched only for a
  * question or a summary. Mail text is never logged or stored.
+ * Real-data fence (D65): unless GEMINI_PAID=true, mail that refers to an email sent for a real (n8n) draft is left out
+ * (its Message-ID, In-Reply-To or References header names one of those touches), so it never reaches a model.
  */
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
@@ -43,8 +47,8 @@ async function labelIdFor(name: string, token: string): Promise<string> {
 
 /** Headers of messages already seen (they do not change), keyed by filter label and id; oldest dropped past 500. */
 const META_MAX = 500;
-const metaCache = new Map<string, MailMeta>();
-function remember(key: string, m: MailMeta) {
+const metaCache = new Map<string, MailMeta & { refs: string[] }>();
+function remember(key: string, m: MailMeta & { refs: string[] }) {
   metaCache.set(key, m);
   if (metaCache.size > META_MAX) metaCache.delete(metaCache.keys().next().value!);
 }
@@ -57,21 +61,23 @@ export async function listMailMeta(env: Record<string, string | undefined> = pro
   const scope = resolveMailScope(env);
   const token = await gmailAccessToken();
   const filter = scope.scope === 'inbox' ? 'INBOX' : await labelIdFor(scope.label, token);
+  const fenced = geminiPaid(env) ? null : await realMessageIds();
   const list = await gmailGet<{ messages?: { id: string }[] }>(`${API}/messages?${listParams(scope.scope, filter)}`, token);
   const mails = await Promise.all(
     (list.messages ?? []).map(async ({ id }) => {
       const key = `${filter}:${id}`;
       const cached = metaCache.get(key);
       if (cached) return cached;
-      const q = new URLSearchParams([['format', 'metadata'], ['metadataHeaders', 'From'], ['metadataHeaders', 'Subject']]);
+      const q = new URLSearchParams([['format', 'metadata'], ...['From', 'Subject', 'Message-ID', 'In-Reply-To', 'References'].map((h) => ['metadataHeaders', h])]);
       const msg = await gmailGet<GmailMessage>(`${API}/messages/${encodeURIComponent(id)}?${q}`, token);
       if (!msg.labelIds?.includes(filter)) return null; // label removed between list and get, or an API surprise
-      const m = toMeta(id, msg);
+      const m = { ...toMeta(id, msg), refs: mailRefs({ messageId: header(msg, 'message-id'), inReplyTo: header(msg, 'in-reply-to'), references: header(msg, 'references') }) };
       remember(key, m);
       return m;
     }),
   );
-  return { scope, mails: mails.filter((m): m is MailMeta => m !== null) };
+  // The refs are for the fence only: they are dropped before the list leaves this module.
+  return { scope, mails: mails.filter((m) => m !== null && !(fenced && refersToRealMail(m.refs, fenced))).map((m) => ({ id: m!.id, from: m!.from, subject: m!.subject, receivedAt: m!.receivedAt })) };
 }
 
 /** Full text for ids that are in the current list only: ids can narrow the list, never reach other mail. */

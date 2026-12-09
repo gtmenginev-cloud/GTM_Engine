@@ -32,6 +32,8 @@
   --color-danger: #b92525;
   --color-danger-accent: #d64545;
   --color-danger-border: #f8b4b4;
+  --color-warning-border: #f3d9a6;
+  --color-primary-border: #c7ccfb;
   --color-danger-fill: #b92525;
   --color-info-accent: #3478d4;
 
@@ -79,12 +81,12 @@
 }
 
 /*
- * Dark theme. Applies only while an Outbound page is open and the person picked dark (components/outbound/ws/OutboundHeader.tsx
- * sets data-theme on .ob, rendered on the server from a cookie). The other screens still use hard-coded light colours, so they
- * stay light. The design system's dark palette is not in this repo: these steps keep its hues and were computed for at least
+ * Dark theme for every screen: the top-bar toggle (components/shell/ThemeToggle.tsx) sets data-theme on <html>, and the head
+ * script in app/layout.tsx restores it from the gtm-theme cookie before paint. Screens use these tokens, not hex values.
+ * The design system's dark palette is not in this repo: these steps keep its hues and were computed for at least
  * 4.5:1 text contrast (DECISIONS D57).
  */
-:root:has(.ob[data-theme='dark']) {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --color-bg: #10131f;
   --color-surface: #181c2c;
@@ -119,6 +121,8 @@
   --color-danger: #ff9c98;
   --color-danger-accent: #e06a66;
   --color-danger-border: #7a3735;
+  --color-warning-border: #6b5323;
+  --color-primary-border: #3b4380;
   --color-danger-fill: #c23434;
   --color-info-accent: #8fc0f7;
 

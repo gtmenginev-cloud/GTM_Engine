@@ -8,9 +8,9 @@ import { Drawer } from '@/components/Drawer';
 import { addProofItem, updateProofItem } from '@/lib/actions/brain';
 
 type P = { id: string; code: string; result_text: string; metric: string | null; baseline: string | null; anon_descriptor: string; client_name: string | null; naming: string; source_url: string | null; expires_at: string | null; status: string; used: { drafts: number; blocked: number }; offerName: string };
-const ST: Record<string, [string, string]> = { active: ['#eaf8f1', '#156b42'], stale: ['#fff6e5', '#945b00'], conflicted: ['#fdecec', '#b92525'], retired: ['#f4f5f8', '#4f566b'], draft: ['#eef0ff', '#2530b0'] };
-const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: '#68737d', textAlign: 'left', padding: '8px 10px', background: '#f4f5f8' };
-const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid rgba(60,66,87,.08)', verticalAlign: 'top' };
+const ST: Record<string, [string, string]> = { active: ['var(--color-success-soft)', 'var(--color-success)'], stale: ['var(--color-warning-soft)', 'var(--color-warning)'], conflicted: ['var(--color-danger-soft)', 'var(--color-danger)'], retired: ['var(--color-surface-muted)', 'var(--color-text-secondary)'], draft: ['var(--color-primary-soft)', 'var(--color-primary-strong)'] };
+const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'left', padding: '8px 10px', background: 'var(--color-surface-muted)' };
+const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid var(--color-divider)', verticalAlign: 'top' };
 
 function useRun() {
   const [msg, setMsg] = useState<string | null>(null);
@@ -28,32 +28,32 @@ export function ProofVault({ proofs, canEdit }: { proofs: P[]; canEdit: boolean 
   return (
     <>
       {problems.map((p) => (
-        <section key={p.id} role="alert" style={{ background: '#fffaf0', border: '1px solid #f3d9a6', borderRadius: 8, padding: 16 }}>
+        <section key={p.id} role="alert" style={{ background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning-border)', borderRadius: 8, padding: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <h2 style={{ font: '600 17px Montserrat,Inter,sans-serif', color: '#1a1f36', margin: 0 }}>{p.status === 'conflicted' ? 'Conflict' : 'Stale'}: {p.code} · {p.result_text}</h2>
-            <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#fff6e5', color: '#945b00' }}>Blocks {p.used.blocked} draft{p.used.blocked === 1 ? '' : 's'}</span>
+            <h2 style={{ font: '600 17px Montserrat,Inter,sans-serif', color: 'var(--color-heading)', margin: 0 }}>{p.status === 'conflicted' ? 'Conflict' : 'Stale'}: {p.code} · {p.result_text}</h2>
+            <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: 'var(--color-warning-soft)', color: 'var(--color-warning)' }}>Blocks {p.used.blocked} draft{p.used.blocked === 1 ? '' : 's'}</span>
           </div>
           <p style={{ fontSize: 14, margin: '8px 0 12px' }}>{p.status === 'conflicted' ? 'Two values are in circulation. Confirm the right value against its source and state the baseline; the other is retired.' : 'The verification window has passed. Re-verify against the source or retire it.'} Drafts citing it stay blocked until then.</p>
           {canEdit && (
             <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }} action={(fd) => run(updateProofItem(p.id, { status: 'active', resultText: String(fd.get('result') || p.result_text), expiresAt: new Date(Date.now() + 180 * 864e5).toISOString() }), `${p.code} re-verified for 180 days. Drafts citing it are being re-checked.`)}>
               <label className="field" style={{ flex: 1, minWidth: 260 }}>Confirmed result (with its baseline)<input className="input" name="result" defaultValue={p.result_text} /></label>
-              <button type="submit" disabled={pending} style={{ minHeight: 36, padding: '0 14px', borderRadius: 5, border: 0, background: '#505cfd', color: '#fff', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Resolve and unblock drafts</button>
-              <button type="button" disabled={pending} onClick={() => run(updateProofItem(p.id, { status: 'retired' }), `${p.code} retired.`)} style={{ minHeight: 36, padding: '0 14px', borderRadius: 5, border: 0, background: '#eaecef', color: '#1a1f36', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Retire</button>
+              <button type="submit" disabled={pending} style={{ minHeight: 36, padding: '0 14px', borderRadius: 5, border: 0, background: 'var(--color-primary)', color: '#fff', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Resolve and unblock drafts</button>
+              <button type="button" disabled={pending} onClick={() => run(updateProofItem(p.id, { status: 'retired' }), `${p.code} retired.`)} style={{ minHeight: 36, padding: '0 14px', borderRadius: 5, border: 0, background: 'var(--color-surface-strong)', color: 'var(--color-heading)', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Retire</button>
             </form>
           )}
         </section>
       ))}
       {msg && <div role="status" className="tag tag--primary" style={{ whiteSpace: 'normal' }}>{msg}</div>}
-      <div className="card" style={{ background: '#fff', border: '1px solid rgba(60,66,87,.12)', borderRadius: 8, overflowX: 'auto' }}>
+      <div className="card" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 960 }}>
           <thead><tr>{['ID', 'Result', 'Offering', 'Client and naming', 'Source', 'Expires', 'Status', 'Used in'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
           <tbody>
             {proofs.map((p) => (
               <tr key={p.id}>
-                <td style={{ ...td, fontWeight: 700, color: '#1a1f36', whiteSpace: 'nowrap' }}>{p.code}</td>
+                <td style={{ ...td, fontWeight: 700, color: 'var(--color-heading)', whiteSpace: 'nowrap' }}>{p.code}</td>
                 <td style={td}>{p.result_text}</td>
-                <td style={td}><span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#eef0ff', color: '#2530b0' }}>{p.offerName}</span></td>
-                <td style={td}>{p.naming === 'named' ? p.client_name : p.anon_descriptor.charAt(0).toUpperCase() + p.anon_descriptor.slice(1)}<div style={{ fontSize: 12, color: '#68737d' }}>{p.naming === 'named' ? 'Named with approval' : p.naming === 'internal_only' ? 'Internal only: cannot be cited' : `Anonymized: ${p.anon_descriptor}`}</div></td>
+                <td style={td}><span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)' }}>{p.offerName}</span></td>
+                <td style={td}>{p.naming === 'named' ? p.client_name : p.anon_descriptor.charAt(0).toUpperCase() + p.anon_descriptor.slice(1)}<div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{p.naming === 'named' ? 'Named with approval' : p.naming === 'internal_only' ? 'Internal only: cannot be cited' : `Anonymized: ${p.anon_descriptor}`}</div></td>
                 <td style={td}>{p.source_url ? <a href={p.source_url} target="_blank" rel="noopener noreferrer">Source</a> : 'None attached'}</td>
                 <td style={td}>{expires(p)}</td>
                 <td style={td}>{canEdit

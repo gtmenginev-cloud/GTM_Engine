@@ -141,3 +141,12 @@ a.card:hover { border-color: var(--color-primary); color: var(--color-text); }
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }
 .kv dt { color: var(--color-text-muted); } .kv dd { margin: 0; color: var(--color-heading); }
 blockquote.quote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--color-primary); background: var(--color-surface-muted); font-size: 13px; }
+
+/*
+ * Static mockups (D42) are exported design HTML with its own light colours, not tokens. In the dark theme the mockup is
+ * shown inverted with the hue turned back, so it reads as dark with the same hues (D57). The filter sits on the inner
+ * element, not .dc, so the fixed-position toast is not re-anchored. The mockups contain no photos to turn back.
+ */
+/* The mockup CSS paints .dc itself light (#fafafc); give it the dark page background, the inner screen is inverted. */
+:root[data-theme='dark'] .dc { background: var(--color-bg); }
+:root[data-theme='dark'] .dc__screen { filter: invert(0.9) hue-rotate(180deg); }

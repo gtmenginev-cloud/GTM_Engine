@@ -54,10 +54,10 @@ export default async function PeoplePage(props: PageProps<'/crm/people'>) {
   return (
     <main style={{ ...S.main, gap: 16 }}>
       <PageHeader title="People" subtitle={`${count ?? 0} in ${tab.label.toLowerCase()}. Synthetic data.`} />
-      <nav aria-label="People views" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid rgba(60,66,87,.12)' }}>
+      <nav aria-label="People views" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)' }}>
         {TABS.map((t) => (
           <Link key={t.key} href={`/crm/people?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', font: '600 13px Inter,sans-serif', borderBottom: t.key === tab.key ? '2px solid #505cfd' : '2px solid transparent', color: t.key === tab.key ? '#2530b0' : '#4f566b' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', font: '600 13px Inter,sans-serif', borderBottom: t.key === tab.key ? '2px solid var(--color-primary)' : '2px solid transparent', color: t.key === tab.key ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)' }}>
             {t.label}{t.tag && <Pill tone="warning" style={{ fontSize: 11 }}>{t.tag}</Pill>}
           </Link>
         ))}

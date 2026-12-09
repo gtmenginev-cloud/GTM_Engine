@@ -1,30 +1,17 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { KillSwitch } from '@/components/shell/KillSwitch';
 import { Button } from '@/components/Button';
 import { Tag } from '@/components/Tag';
 import { OutboundNav } from '../OutboundNav';
-import { THEME_COOKIE, type Theme } from './theme';
 import { dismissToast, dispatch, toast, useToasts, useWs } from './store';
 
-const cookieTheme = (): Theme => (document.cookie.split('; ').includes(`${THEME_COOKIE}=dark`) ? 'dark' : 'light');
-
-/** Frame of every /outbound page: theme, header with the global kill switch, sub-nav, content, toasts. */
-export function OutboundFrame({ theme: initial, mode, killSwitch, canTurnOff, sentToday, children }: { theme: Theme; mode: 'mock' | 'live' | 'error'; killSwitch: boolean; canTurnOff: boolean; sentToday: number; children: ReactNode }) {
-  const [theme, setTheme] = useState(initial);
-  // The router may replay a cached layout from before the last toggle; the cookie is the truth.
-  useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads an external value once on mount
-    setTheme(cookieTheme());
-  }, []);
-  const pick = (t: Theme) => {
-    document.cookie = `${THEME_COOKIE}=${t}; path=/; max-age=31536000; samesite=lax`;
-    setTheme(t);
-  };
+/** Frame of every /outbound page: header with the global kill switch, sub-nav, content, toasts. The theme is app-wide (top bar, D57). */
+export function OutboundFrame({ mode, killSwitch, canTurnOff, sentToday, children }: { mode: 'mock' | 'live' | 'error'; killSwitch: boolean; canTurnOff: boolean; sentToday: number; children: ReactNode }) {
   return (
-    <div className="ob" data-theme={theme}>
+    <div className="ob">
       <header className="ob-header">
         <div className="ob-header__row">
           <span className="ob-header__title">Outbound</span>
@@ -33,7 +20,6 @@ export function OutboundFrame({ theme: initial, mode, killSwitch, canTurnOff, se
           {mode !== 'mock' && <Tag tone="danger">{mode === 'live' ? 'Apollo live mode: not connected' : 'APOLLO_MODE is wrong'}</Tag>}
           <div className="ob-header__actions">
             <MockTools />
-            <button type="button" className="ob-link" aria-pressed={theme === 'dark'} onClick={() => pick(theme === 'dark' ? 'light' : 'dark')}>Dark theme {theme === 'dark' ? 'on' : 'off'}</button>
             <KillSwitch on={killSwitch} canTurnOff={canTurnOff} sentToday={sentToday} variant="switch" />
           </div>
         </div>

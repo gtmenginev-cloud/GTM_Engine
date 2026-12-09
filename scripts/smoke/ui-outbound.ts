@@ -61,7 +61,7 @@ for (const theme of ['light', 'dark']) {
     const before = errors.length;
     const status = await go(`/outbound${r}`);
     const a = await audit(page);
-    const t = await page.locator('.ob').getAttribute('data-theme');
+    const t = await page.locator('html').getAttribute('data-theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const ok = status === 200 && errors.length === before && t === theme && a.h1 === 1 && a.main === 1 && !a.unnamed.length && !a.dup.length && a.wide <= 0 && (theme === 'dark') === (bg === 'rgb(16, 19, 31)');
     check(ok, `${theme} /outbound${r}${ok ? '' : ` ${JSON.stringify({ status, t, bg, ...a, errors: errors.slice(before) })}`}`);
@@ -77,12 +77,13 @@ for (const r of ['', '/people', '/approvals', '/analytics', seqHref.replace('/ou
 }
 await page.setViewportSize({ width: 1440, height: 900 });
 
-// Theme toggle and the rest of the app
+// Theme toggle (app-wide, in the top bar beside Ask; D57): not in the Outbound header any more
 await go('/outbound');
-await page.getByRole('button', { name: 'Dark theme on' }).click();
-check((await page.locator('.ob').getAttribute('data-theme')) === 'light', 'theme toggle switches to light');
+check(await page.locator('.ob').getByRole('button', { name: /Dark theme/ }).count() === 0, 'no theme toggle in the Outbound header');
+await page.locator('header.topbar').getByRole('button', { name: 'Dark theme', pressed: true }).click();
+check((await page.locator('html').getAttribute('data-theme')) === 'light', 'theme toggle switches to light');
 await page.reload({ waitUntil: 'networkidle' });
-check((await page.locator('.ob').getAttribute('data-theme')) === 'light', 'theme survives a reload');
+check((await page.locator('html').getAttribute('data-theme')) === 'light', 'theme survives a reload');
 
 // People: mask, reveal, filters, columns, saved search, bulk
 await go('/outbound/people');

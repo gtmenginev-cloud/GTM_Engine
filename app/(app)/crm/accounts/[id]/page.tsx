@@ -52,7 +52,7 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
   const offerNames = [...new Set([...((ca ?? []) as { campaigns: unknown }[]).map(() => null), ...(deals ?? []).map((d) => offers?.find((o) => o.id === d.offer_id)?.name)].filter(Boolean))];
   const LIFE: Record<string, string> = { 'Open opportunity': 'primary', Engaged: 'primary', 'Current client': 'success', 'Past client': 'warning', Target: 'neutral', Excluded: 'danger' };
   const fmtWhen = (iso: string) => { const d = new Date(iso); const today = new Date(); return d.toDateString() === today.toDateString() ? `Today ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
-  const DOT: Record<string, string> = { meeting: '#10b981', email: '#505cfd', referral: '#9c43fe', note: '#9c43fe', visit: '#06b6d4', call: '#505cfd', chat: '#06b6d4', post: '#f59e0b' };
+  const DOT: Record<string, string> = { meeting: 'var(--color-source-referral)', email: 'var(--color-primary)', referral: 'var(--color-source-inbound)', note: 'var(--color-source-inbound)', visit: '#06b6d4', call: 'var(--color-primary)', chat: '#06b6d4', post: 'var(--color-source-partner)' };
 
   return (
     <main style={{ ...S.main, gap: 16 }}>
@@ -72,20 +72,20 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', flex: '999 1 520px', gap: 16, minWidth: 0 }}>
-          <section aria-label="Brief" style={{ border: '1px solid #c7ccfb', background: '#f7f8ff', borderRadius: 8, padding: 16 }}>
+          <section aria-label="Brief" style={{ border: '1px solid var(--color-primary-border)', background: 'var(--color-row-selected)', borderRadius: 8, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <h2 style={{ ...S.h2, fontSize: 16 }}>Brief</h2>
               <span style={{ ...S.muted, fontSize: 12 }}>assembled from email, calendar, signals and research</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16, marginTop: 10, fontSize: 13, lineHeight: '20px' }}>
-              <div><strong style={{ color: '#1a1f36' }}>Why now</strong><div>{liveSignal ? <>{liveSignal.summary} {Math.floor((Date.now() - new Date(liveSignal.detected_at).getTime()) / 864e5)} days ago{liveSignal.source_url && <> · <a href={liveSignal.source_url} target="_blank" rel="noopener noreferrer">source</a></>}</> : 'No live signal under 60 days.'}</div></div>
-              <div><strong style={{ color: '#1a1f36' }}>Last touch</strong><div>{lastTouch ? `${lastTouch.summary} (${fmtWhen(lastTouch.occurred_at)}).` : 'None yet.'}</div></div>
-              <div><strong style={{ color: '#1a1f36' }}>Next step</strong><div>{openDeal?.next_step ?? (drafts?.find((d) => d.status === 'pending_approval') ? <Link href={inboxItemPath(drafts.find((d) => d.status === 'pending_approval')!.id)}>Draft waiting in the Inbox</Link> : 'None set.')}</div></div>
+              <div><strong style={{ color: 'var(--color-heading)' }}>Why now</strong><div>{liveSignal ? <>{liveSignal.summary} {Math.floor((Date.now() - new Date(liveSignal.detected_at).getTime()) / 864e5)} days ago{liveSignal.source_url && <> · <a href={liveSignal.source_url} target="_blank" rel="noopener noreferrer">source</a></>}</> : 'No live signal under 60 days.'}</div></div>
+              <div><strong style={{ color: 'var(--color-heading)' }}>Last touch</strong><div>{lastTouch ? `${lastTouch.summary} (${fmtWhen(lastTouch.occurred_at)}).` : 'None yet.'}</div></div>
+              <div><strong style={{ color: 'var(--color-heading)' }}>Next step</strong><div>{openDeal?.next_step ?? (drafts?.find((d) => d.status === 'pending_approval') ? <Link href={inboxItemPath(drafts.find((d) => d.status === 'pending_approval')!.id)}>Draft waiting in the Inbox</Link> : 'None set.')}</div></div>
             </div>
           </section>
-          <nav aria-label="Account sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid rgba(60,66,87,.12)', flexWrap: 'wrap' }}>
+          <nav aria-label="Account sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
             {TABS.map((t) => (
-              <Link key={t.key} href={`/crm/accounts/${id}?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? '#505cfd' : 'transparent'}`, color: t.key === tab ? '#2530b0' : '#4f566b', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.key === 'people' ? `People · ${people?.length ?? 0}` : t.label}</Link>
+              <Link key={t.key} href={`/crm/accounts/${id}?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? 'var(--color-primary)' : 'transparent'}`, color: t.key === tab ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.key === 'people' ? `People · ${people?.length ?? 0}` : t.label}</Link>
             ))}
           </nav>
           {tab === 'timeline' && (
@@ -93,8 +93,8 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
               {(acts ?? []).map((x) => (
                 <li key={x.id} style={{ display: 'grid', gridTemplateColumns: '96px 22px 1fr', gap: 4, fontSize: 13 }}>
                   <span style={S.muted}>{fmtWhen(x.occurred_at)}</span>
-                  <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: DOT[x.kind] ?? '#68737d', marginTop: 5 }} />
-                  <span><strong style={{ color: '#1a1f36' }}>{x.summary}</strong><div style={S.muted}>{x.source_ref && !/^(touch|reply):|^(seed|manual|mcp)$/.test(x.source_ref) ? x.source_ref : `${x.kind.charAt(0).toUpperCase() + x.kind.slice(1)}${x.direction === 'in' ? ', inbound' : ''}`}{x.author?.startsWith('claude') ? ' · via Claude' : ''}</div></span>
+                  <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: DOT[x.kind] ?? 'var(--color-text-muted)', marginTop: 5 }} />
+                  <span><strong style={{ color: 'var(--color-heading)' }}>{x.summary}</strong><div style={S.muted}>{x.source_ref && !/^(touch|reply):|^(seed|manual|mcp)$/.test(x.source_ref) ? x.source_ref : `${x.kind.charAt(0).toUpperCase() + x.kind.slice(1)}${x.direction === 'in' ? ', inbound' : ''}`}{x.author?.startsWith('claude') ? ' · via Claude' : ''}</div></span>
                 </li>
               ))}
               {!acts?.length && <li style={S.muted}>No activity yet.</li>}
@@ -118,9 +118,9 @@ export default async function AccountPage(props: PageProps<'/crm/accounts/[id]'>
           )}
           {tab === 'warm' && (
             <div className="card" style={{ ...S.card, padding: 16, fontSize: 13 }}>
-              {lock?.lockType === 'referral' ? <p style={{ margin: 0 }}><strong style={{ color: '#1a1f36' }}>{lock.heldBy}</strong> is introducing us. Cold outbound is paused while the referral is in progress.</p>
-                : lock?.lockType === 'partner' ? <p style={{ margin: 0 }}>Owned by <strong style={{ color: '#1a1f36' }}>{lock.heldBy}</strong>{lock.until ? ` until ${new Date(lock.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}. Work through the partner.</p>
-                : <p style={{ margin: 0, color: '#68737d' }}>No warm path recorded. Referral matching (colleagues, clients, past-client champions) arrives with the Referrals engine.</p>}
+              {lock?.lockType === 'referral' ? <p style={{ margin: 0 }}><strong style={{ color: 'var(--color-heading)' }}>{lock.heldBy}</strong> is introducing us. Cold outbound is paused while the referral is in progress.</p>
+                : lock?.lockType === 'partner' ? <p style={{ margin: 0 }}>Owned by <strong style={{ color: 'var(--color-heading)' }}>{lock.heldBy}</strong>{lock.until ? ` until ${new Date(lock.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}. Work through the partner.</p>
+                : <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>No warm path recorded. Referral matching (colleagues, clients, past-client champions) arrives with the Referrals engine.</p>}
             </div>
           )}
           {tab === 'research' && (

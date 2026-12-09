@@ -44,7 +44,7 @@ export default async function IntegrationsPage() {
   return (
     <main style={S.main}>
       <PageTitle title="Integrations and guardrails" sub="What the platform is connected to, what it may do on its own, and the limits it works within." />
-      {state?.jobs_paused && <div role="alert" className="card" style={{ ...S.card, padding: 16, background: '#fff6e5' }}><strong style={{ color: '#1a1f36' }}>Background jobs are paused.</strong> {state.jobs_paused_reason}{admin && <div style={{ marginTop: 8 }}><ResumeJobs /></div>}</div>}
+      {state?.jobs_paused && <div role="alert" className="card" style={{ ...S.card, padding: 16, background: 'var(--color-warning-soft)' }}><strong style={{ color: 'var(--color-heading)' }}>Background jobs are paused.</strong> {state.jobs_paused_reason}{admin && <div style={{ marginTop: 8 }}><ResumeJobs /></div>}</div>}
       <h2 style={{ ...S.h2, marginBottom: -8 }}>Integrations</h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 16 }}>
         {cards.map((c) => (

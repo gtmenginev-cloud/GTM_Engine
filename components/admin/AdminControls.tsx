@@ -34,15 +34,15 @@ export function BudgetsEditor({ budgets }: { budgets: { id: string; label: strin
   );
 }
 
-const LEVEL: Record<string, [string, string]> = { L0: ['#f4f5f8', '#4f566b'], L1: ['#eef0ff', '#2530b0'], L2: ['#fff6e5', '#945b00'], L3: ['#eaf8f1', '#156b42'] };
+const LEVEL: Record<string, [string, string]> = { L0: ['var(--color-surface-muted)', 'var(--color-text-secondary)'], L1: ['var(--color-primary-soft)', 'var(--color-primary-strong)'], L2: ['var(--color-warning-soft)', 'var(--color-warning)'], L3: ['var(--color-success-soft)', 'var(--color-success)'] };
 const ACTION_LABEL: Record<string, string> = { 'outbound.email': 'Send outbound email', 'content.post': 'Publish an employee or CEO post', 'referral.ask': 'Send a referral ask', 'apollo.enrich': 'Enrich contacts in Apollo', 'crm.update_fields': 'Update CRM tags and fields', 'research.run': 'Research accounts', 'signals.scan': 'Scan signals', 'preread.build': 'Build pre-reads and briefs', 'pricing.terms': 'Pricing or commercial terms' };
 const ORDER = ['outbound.email', 'content.post', 'referral.ask', 'apollo.enrich', 'crm.update_fields', 'research.run', 'signals.scan', 'preread.build', 'pricing.terms'];
 
 /** Autonomy by action (design/screens/Admin-Integrations.dc.html). Outbound email is fixed at L1. */
 export function AutonomyEditor({ rows, canEdit }: { rows: { id: string; action: string; level: string; approver_rule: string | null; daily_cap: number | null }[]; canEdit: boolean }) {
   const { msg, pending, run } = useRun();
-  const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: '#68737d', textAlign: 'left', padding: '8px 10px', background: '#f4f5f8' };
-  const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid rgba(60,66,87,.08)' };
+  const th: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'left', padding: '8px 10px', background: 'var(--color-surface-muted)' };
+  const td: React.CSSProperties = { fontSize: 13, padding: 10, borderTop: '1px solid var(--color-divider)' };
   const sorted = [...rows].sort((a, b) => ORDER.indexOf(a.action) - ORDER.indexOf(b.action));
   return (
     <>

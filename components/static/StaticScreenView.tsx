@@ -55,7 +55,7 @@ export function StaticScreenView({ css, states, next }: { css: string; states: s
   return (
     <div className="dc" style={{ flex: '1 1 480px', minWidth: 0, display: 'flex' }}>
       <style>{css}</style>
-      <div ref={root} onClick={onClick} style={{ flex: 1, minWidth: 0 }} dangerouslySetInnerHTML={{ __html: states[state] ?? '' }} />
+      <div ref={root} className="dc__screen" onClick={onClick} style={{ flex: 1, minWidth: 0 }} dangerouslySetInnerHTML={{ __html: states[state] ?? '' }} />
       {notice && (
         <div role="status" className="toast" onClick={() => setNotice(null)}>
           {notice} <button type="button" className="toast__close" aria-label="Dismiss">×</button>

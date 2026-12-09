@@ -56,9 +56,9 @@ export default async function CampaignHome() {
         actions={<><Btn href={routes.outboundProspect}>Find prospects</Btn><Btn href={routes.outboundCampaigns} kind="primary">New campaign</Btn></>} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12 }}>
         {stats.map((s) => (
-          <Link key={s.label} className="card" href={s.href} style={{ ...S.card, padding: 14, color: '#3c4257', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#4f566b' }}>{s.label}</span>
-            <span style={{ font: '700 24px Montserrat,sans-serif', color: '#1a1f36' }}>{s.value}</span>
+          <Link key={s.label} className="card" href={s.href} style={{ ...S.card, padding: 14, color: 'var(--color-text)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>{s.label}</span>
+            <span style={{ font: '700 24px Montserrat,sans-serif', color: 'var(--color-heading)' }}>{s.value}</span>
             <span style={{ fontSize: 12 }}>{s.note}</span>
           </Link>
         ))}
@@ -70,7 +70,7 @@ export default async function CampaignHome() {
             <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {recentSignals.map((s) => {
                 const a = s.accounts as unknown as { id: string; name: string };
-                return <li key={s.id}><Link href={accountPath(a.id)} style={{ fontWeight: 700, color: '#1a1f36' }}>{a.name}</Link> {s.summary.charAt(0).toLowerCase() + s.summary.slice(1)} · {days(s.detected_at)} days · <Pill>{offerFor(s.account_id)}</Pill></li>;
+                return <li key={s.id}><Link href={accountPath(a.id)} style={{ fontWeight: 700, color: 'var(--color-heading)' }}>{a.name}</Link> {s.summary.charAt(0).toLowerCase() + s.summary.slice(1)} · {days(s.detected_at)} days · <Pill>{offerFor(s.account_id)}</Pill></li>;
               })}
               {!recentSignals.length && <li style={S.muted}>No new signals.</li>}
             </ul>

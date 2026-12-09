@@ -70,7 +70,7 @@ export function VendorDisplacementPanel({ canOperate }: { canOperate: boolean })
         Data here is about real prospects, so the AI judge and Ask do not read it on the free Gemini tier.{' '}
         <Link href={`/inbox?cohort=${encodeURIComponent(N8N_COHORT_LABEL)}`}>Open the n8n drafts in the Inbox</Link>
       </p>
-      {msg && <div role="status" style={{ background: msg.ok ? '#eaf8f1' : '#fdecec', color: msg.ok ? '#156b42' : '#b92525', borderRadius: 8, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}>{msg.text}</div>}
+      {msg && <div role="status" style={{ background: msg.ok ? 'var(--color-success-soft)' : 'var(--color-danger-soft)', color: msg.ok ? 'var(--color-success)' : 'var(--color-danger)', borderRadius: 8, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}>{msg.text}</div>}
 
       <section className="card" style={{ ...S.card, padding: 16 }} aria-labelledby="n8n-status">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -82,7 +82,7 @@ export function VendorDisplacementPanel({ canOperate }: { canOperate: boolean })
             <Button size="sm" onClick={refresh} disabled={loading}>Refresh</Button>
           </span>
         </div>
-        {statusError && <p role="alert" style={{ color: '#b92525', fontWeight: 600, margin: '10px 0 0' }}>Could not load the n8n status: {statusError}</p>}
+        {statusError && <p role="alert" style={{ color: 'var(--color-danger)', fontWeight: 600, margin: '10px 0 0' }}>Could not load the n8n status: {statusError}</p>}
         {status && (
           <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10, fontSize: 13 }}>
             <thead><tr><th scope="col" style={{ textAlign: 'left', padding: 6 }}>Table</th><th scope="col" style={{ textAlign: 'right', padding: 6 }}>Total</th><th scope="col" style={{ textAlign: 'left', padding: 6 }}>By status</th></tr></thead>

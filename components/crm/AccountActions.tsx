@@ -33,9 +33,9 @@ type Deal = { id: string; name: string; stage: string; value_usd: number | null;
 const STAGES = ['Qualified meeting', 'Discovery', 'Scoping', 'Proposal sent', 'Negotiation', 'Won', 'Lost'] as const;
 const B = [['budget', 'Budget'], ['authority', 'Authority'], ['need', 'Need'], ['timeline', 'Timeline'], ['technical', 'Technical fit']] as const;
 
-const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: '1px solid rgba(60,66,87,.08)', fontSize: 13 };
-const card: React.CSSProperties = { background: '#fff', border: '1px solid rgba(60,66,87,.12)', borderRadius: 8, padding: 16 };
-const h2: React.CSSProperties = { font: '600 16px Montserrat,Inter,sans-serif', color: '#1a1f36', margin: '0 0 6px' };
+const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: '1px solid var(--color-divider)', fontSize: 13 };
+const card: React.CSSProperties = { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 16 };
+const h2: React.CSSProperties = { font: '600 16px Montserrat,Inter,sans-serif', color: 'var(--color-heading)', margin: '0 0 6px' };
 
 /** Deal and BANTT cards (design/screens/CRM-Account.dc.html). BANTT is required to leave Discovery. */
 export function DealPanel({ accountId, deals, offers, canEdit, campaignId }: { accountId: string; deals: Deal[]; offers: { id: string; name: string }[]; canEdit: boolean; campaignId: string | null }) {
@@ -51,14 +51,14 @@ export function DealPanel({ accountId, deals, offers, canEdit, campaignId }: { a
         <div key={d.id} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <section style={card}>
             <h2 style={h2}>Deal · {d.name}</h2>
-            <div style={row}><span>Stage</span>{canEdit ? <select aria-label="Stage" defaultValue={d.stage} onChange={(e) => run(updateDeal(d.id, { stage: e.target.value as (typeof STAGES)[number] }))} style={{ font: '600 13px Inter,sans-serif', color: '#1a1f36', border: 0, background: 'none', textAlign: 'right', cursor: 'pointer' }}>{STAGES.map((s) => <option key={s} value={s}>{s === 'Qualified meeting' ? 'Qualified meeting (SQL)' : s}</option>)}</select> : <strong style={{ color: '#1a1f36' }}>{d.stage}</strong>}</div>
-            <div style={row}><span>Value</span><strong style={{ color: '#1a1f36' }}>{d.value_usd ? `$${Math.round(d.value_usd / 1000)}k est.` : '-'}</strong></div>
-            <div style={row}><span>Source</span><strong style={{ color: '#1a1f36' }}>{d.source ? d.source.charAt(0).toUpperCase() + d.source.slice(1) : '-'}</strong></div>
-            <div style={row}><span>Offer</span><strong style={{ color: '#1a1f36' }}>{d.offerName ?? '-'}</strong></div>
-            <div style={row}><span>Health</span><strong style={{ color: d.health === 'good' ? '#156b42' : '#945b00' }}>{d.health === 'good' ? 'Active' : d.health?.replace('_', ' ') ?? '-'}</strong></div>
+            <div style={row}><span>Stage</span>{canEdit ? <select aria-label="Stage" defaultValue={d.stage} onChange={(e) => run(updateDeal(d.id, { stage: e.target.value as (typeof STAGES)[number] }))} style={{ font: '600 13px Inter,sans-serif', color: 'var(--color-heading)', border: 0, background: 'none', textAlign: 'right', cursor: 'pointer' }}>{STAGES.map((s) => <option key={s} value={s}>{s === 'Qualified meeting' ? 'Qualified meeting (SQL)' : s}</option>)}</select> : <strong style={{ color: 'var(--color-heading)' }}>{d.stage}</strong>}</div>
+            <div style={row}><span>Value</span><strong style={{ color: 'var(--color-heading)' }}>{d.value_usd ? `$${Math.round(d.value_usd / 1000)}k est.` : '-'}</strong></div>
+            <div style={row}><span>Source</span><strong style={{ color: 'var(--color-heading)' }}>{d.source ? d.source.charAt(0).toUpperCase() + d.source.slice(1) : '-'}</strong></div>
+            <div style={row}><span>Offer</span><strong style={{ color: 'var(--color-heading)' }}>{d.offerName ?? '-'}</strong></div>
+            <div style={row}><span>Health</span><strong style={{ color: d.health === 'good' ? 'var(--color-success)' : 'var(--color-warning)' }}>{d.health === 'good' ? 'Active' : d.health?.replace('_', ' ') ?? '-'}</strong></div>
           </section>
           <section style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2 style={h2}>BANTT</h2>{canEdit && editing !== d.id && <button type="button" onClick={() => setEditing(d.id)} style={{ border: 0, background: 'none', color: '#505cfd', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Edit</button>}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2 style={h2}>BANTT</h2>{canEdit && editing !== d.id && <button type="button" onClick={() => setEditing(d.id)} style={{ border: 0, background: 'none', color: 'var(--color-primary)', font: '600 13px Inter,sans-serif', cursor: 'pointer' }}>Edit</button>}</div>
             {editing === d.id ? (
               <form style={{ display: 'flex', flexDirection: 'column', gap: 6 }} action={(fd) => run(updateDeal(d.id, { bantt: Object.fromEntries(B.map(([k]) => [k, String(fd.get(k) ?? '')])), nextStep: String(fd.get('next') ?? '') }))}>
                 {B.map(([k, l]) => <label key={k} className="field">{l}<input className="input" name={k} defaultValue={d.bantt?.[k] ?? ''} /></label>)}
@@ -67,8 +67,8 @@ export function DealPanel({ accountId, deals, offers, canEdit, campaignId }: { a
               </form>
             ) : (
               <>
-                {B.map(([k, l]) => <div key={k} style={row}><span>{l}</span><span style={{ color: d.bantt?.[k] && !/not yet/i.test(d.bantt[k]) ? '#1a1f36' : '#945b00', fontWeight: d.bantt?.[k] && !/not yet/i.test(d.bantt[k]) ? 400 : 600, textAlign: 'right' }}>{d.bantt?.[k] || 'Not yet known'}</span></div>)}
-                <p style={{ fontSize: 12, color: '#68737d', margin: '8px 0 0' }}>Filled from emails and call notes; edit any field. Required to leave Discovery.</p>
+                {B.map(([k, l]) => <div key={k} style={row}><span>{l}</span><span style={{ color: d.bantt?.[k] && !/not yet/i.test(d.bantt[k]) ? 'var(--color-heading)' : 'var(--color-warning)', fontWeight: d.bantt?.[k] && !/not yet/i.test(d.bantt[k]) ? 400 : 600, textAlign: 'right' }}>{d.bantt?.[k] || 'Not yet known'}</span></div>)}
+                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '8px 0 0' }}>Filled from emails and call notes; edit any field. Required to leave Discovery.</p>
               </>
             )}
           </section>
@@ -78,7 +78,7 @@ export function DealPanel({ accountId, deals, offers, canEdit, campaignId }: { a
       {canEdit && adding && (
         <section style={card}>
           <h2 style={h2}>New deal</h2>
-          <p style={{ fontSize: 12, color: '#68737d', margin: '0 0 8px' }}>Creates a qualified meeting (SQL). On a contacted account it counts as a qualified outcome.</p>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0 0 8px' }}>Creates a qualified meeting (SQL). On a contacted account it counts as a qualified outcome.</p>
           <form style={{ display: 'flex', flexDirection: 'column', gap: 6 }} action={(fd) => run(createDeal({ accountId, name: String(fd.get('name')), offerId: (fd.get('offer') as string) || null, valueUsd: fd.get('value') ? Number(fd.get('value')) : null, source: String(fd.get('source')), campaignId }))}>
             <label className="field">Name<input className="input" name="name" required placeholder="Sprint Zero, low-code exit" /></label>
             <label className="field">Offer<select className="input" name="offer">{offers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>

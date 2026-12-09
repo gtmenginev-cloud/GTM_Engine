@@ -74,18 +74,18 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
       <PageTitle title="Accounts" sub={`${(all ?? []).length} accounts · ${verifiedPct}% verified on this page · updates itself from email, calendar, billing, enrichment and site visits`}
         actions={can.operate(user.roles) ? <><Btn href={routes.outboundProspect}>Import</Btn><Btn disabled>{`Merge ${dupes} duplicates`}</Btn><NewAccountButton /></> : null} />
       <form method="get" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: -4 }}>
-        <nav aria-label="Account views" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid rgba(60,66,87,.12)', flex: '1 1 auto' }}>
+        <nav aria-label="Account views" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)', flex: '1 1 auto' }}>
           {TABS.map((t) => (
             <Link key={t.key} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: t.key })}`} aria-current={t.key === lifecycle ? 'page' : undefined}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', font: '600 13px Inter,sans-serif', borderBottom: t.key === lifecycle ? '2px solid #505cfd' : '2px solid transparent', color: t.key === lifecycle ? '#2530b0' : '#4f566b' }}>
-              {t.label} <span style={{ fontWeight: 500, color: '#68737d' }}>{counts[t.key] ?? 0}</span>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', font: '600 13px Inter,sans-serif', borderBottom: t.key === lifecycle ? '2px solid var(--color-primary)' : '2px solid transparent', color: t.key === lifecycle ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)' }}>
+              {t.label} <span style={{ fontWeight: 500, color: 'var(--color-text-muted)' }}>{counts[t.key] ?? 0}</span>
               {t.tag && <Pill tone="warning" style={{ fontSize: 11 }}>{t.tag}</Pill>}
             </Link>
           ))}
         </nav>
         <span style={{ display: 'inline-flex', gap: 10, fontSize: 12 }}>
           {MORE.map((v) => (
-            <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} aria-current={v === lifecycle ? 'page' : undefined} style={{ color: v === lifecycle ? '#2530b0' : '#68737d', fontWeight: v === lifecycle ? 600 : 400 }}>
+            <Link key={v} href={`/crm/accounts?${new URLSearchParams({ ...(q ? { q } : {}), lifecycle: v })}`} aria-current={v === lifecycle ? 'page' : undefined} style={{ color: v === lifecycle ? 'var(--color-primary-strong)' : 'var(--color-text-muted)', fontWeight: v === lifecycle ? 600 : 400 }}>
               {v} {v === 'All' ? (all ?? []).length : counts[v] ?? 0}
             </Link>
           ))}
@@ -107,11 +107,11 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
               const last = ((acts ?? []) as { account_id: string; kind: string; direction: string | null; occurred_at: string }[]).find((x) => x.account_id === a.id && x.kind !== 'note');
               const lastBill = ((bill ?? []) as { account_id: string; period: string }[]).find((b) => b.account_id === a.id);
               const ver = ((verified ?? []) as { account_id: string; enriched_at: string | null }[]).filter((v) => v.account_id === a.id).map((v) => v.enriched_at).filter(Boolean).sort().pop() ?? null;
-              const data2 = a.lifecycle === 'Current client' && lastBill ? { t: `Billing active (${month(lastBill.period)})`, c: '#945b00' }
-                : a.lifecycle === 'Past client' && lastBill ? { t: `Billing stopped ${month(lastBill.period)}`, c: '#945b00' }
-                : a.lifecycle === 'Excluded' && (a.employees ?? 0) < 50 ? { t: 'Too small', c: '#945b00' }
-                : a.revenue_source_kind === 'apollo' ? { t: 'Revenue unconfirmed', c: '#945b00' }
-                : ver ? { t: `Verified ${ago(ver).toLowerCase()}`, c: '#156b42' } : { t: 'Not verified', c: '#68737d' };
+              const data2 = a.lifecycle === 'Current client' && lastBill ? { t: `Billing active (${month(lastBill.period)})`, c: 'var(--color-warning)' }
+                : a.lifecycle === 'Past client' && lastBill ? { t: `Billing stopped ${month(lastBill.period)}`, c: 'var(--color-warning)' }
+                : a.lifecycle === 'Excluded' && (a.employees ?? 0) < 50 ? { t: 'Too small', c: 'var(--color-warning)' }
+                : a.revenue_source_kind === 'apollo' ? { t: 'Revenue unconfirmed', c: 'var(--color-warning)' }
+                : ver ? { t: `Verified ${ago(ver).toLowerCase()}`, c: 'var(--color-success)' } : { t: 'Not verified', c: 'var(--color-text-muted)' };
               const dealOwner = ((deals ?? []) as { account_id: string; owner_user_id: string | null }[]).find((x) => x.account_id === a.id && x.owner_user_id)?.owner_user_id;
               const ownerId = a.owner_user_id ?? dealOwner ?? null;
               const cell: Record<Col, ReactNode> = {
@@ -120,7 +120,7 @@ export default async function AccountsPage(props: PageProps<'/crm/accounts'>) {
                 Offering: <td key="Offering" style={S.td}>{offers.join(', ') || '-'}</td>,
                 Tier: <td key="Tier" style={S.td}>{a.tier ?? '-'}</td>,
                 Owner: <td key="Owner" style={S.td}>{profiles?.find((p) => p.user_id === ownerId)?.full_name?.split(' ')[0] ?? (lock?.lock_type === 'partner' ? lock.held_by : 'Unassigned')}</td>,
-                Lock: <td key="Lock" style={{ ...S.td, fontWeight: lockText === 'None' ? 400 : 600, color: lockText === 'None' ? '#3c4257' : '#945b00' }}>{lockText}</td>,
+                Lock: <td key="Lock" style={{ ...S.td, fontWeight: lockText === 'None' ? 400 : 600, color: lockText === 'None' ? 'var(--color-text)' : 'var(--color-warning)' }}>{lockText}</td>,
                 'Last touch': <td key="Last touch" style={S.td}>{last ? `${last.kind === 'meeting' ? 'Meeting' : last.kind === 'email' ? 'Email' : last.kind.charAt(0).toUpperCase() + last.kind.slice(1)} ${ago(last.occurred_at).toLowerCase()}` : 'Never'}</td>,
                 Source: <td key="Source" style={S.td}>{a.source === 'seed' ? 'Import' : a.source}</td>,
                 Data: <td key="Data" style={{ ...S.td, color: data2.c }}>{data2.t}</td>,

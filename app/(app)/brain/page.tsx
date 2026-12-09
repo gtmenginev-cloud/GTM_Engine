@@ -32,27 +32,27 @@ export default async function BrainPage(props: PageProps<'/brain'>) {
   return (
     <main style={{ ...S.main, gap: 16 }}>
       <PageTitle title="Offerings and proof" sub="Every number in anything external must map to an active proof item with a source." actions={canEdit ? <AddProofButton offers={offers ?? []} /> : null} />
-      <nav aria-label="Brain sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid rgba(60,66,87,.12)', flexWrap: 'wrap' }}>
-        {TABS.map(([k, l]) => <Link key={k} href={`/brain?tab=${k}`} aria-current={k === tab ? 'page' : undefined} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${k === tab ? '#505cfd' : 'transparent'}`, color: k === tab ? '#2530b0' : '#4f566b', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{l}</Link>)}
+      <nav aria-label="Brain sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
+        {TABS.map(([k, l]) => <Link key={k} href={`/brain?tab=${k}`} aria-current={k === tab ? 'page' : undefined} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${k === tab ? 'var(--color-primary)' : 'transparent'}`, color: k === tab ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{l}</Link>)}
       </nav>
       {tab === 'proof' && <ProofVault proofs={(proofs ?? []).map((p) => ({ ...p, used: used.get(p.id) ?? { drafts: 0, blocked: 0 }, offerName: offers?.find((o) => o.id === p.offer_id)?.name ?? '' }))} canEdit={canEdit} />}
       {tab === 'offers' && (
         <div className="card" style={{ ...S.card, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr>{['Offering', 'Family', 'Buyer trigger', 'Active proof'].map((h) => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
-            <tbody>{(offers ?? []).map((o) => <tr key={o.id}><td style={{ ...S.td, fontWeight: 600, color: '#1a1f36' }}>{o.name}</td><td style={S.td}>{o.family}</td><td style={S.td}>“{o.buyer_trigger}”</td><td style={S.td}>{(proofs ?? []).filter((p) => p.offer_id === o.id && p.status === 'active').length}</td></tr>)}</tbody>
+            <tbody>{(offers ?? []).map((o) => <tr key={o.id}><td style={{ ...S.td, fontWeight: 600, color: 'var(--color-heading)' }}>{o.name}</td><td style={S.td}>{o.family}</td><td style={S.td}>“{o.buyer_trigger}”</td><td style={S.td}>{(proofs ?? []).filter((p) => p.offer_id === o.id && p.status === 'active').length}</td></tr>)}</tbody>
           </table>
           <p style={{ ...S.muted, padding: '0 10px 10px' }}>Names are proposals pending the marketing manager&apos;s confirmation; codes are internal.</p>
         </div>
       )}
       {tab === 'icp' && (
         <>
-          <Card title="ICP segments">{(icps ?? []).map((i) => <div key={i.id} style={{ marginTop: 10, fontSize: 13 }}><strong style={{ color: '#1a1f36' }}>{i.name}</strong> · {offers?.find((o) => o.id === i.offer_id)?.name}<div style={S.muted}>{Object.entries(i.rules as Record<string, unknown>).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ')}</div></div>)}</Card>
-          <Card title="Personas"><ul style={{ paddingLeft: 18, fontSize: 13, lineHeight: '22px' }}>{(personas ?? []).map((p) => <li key={p.id}><strong style={{ color: '#1a1f36' }}>{p.name}</strong>: {(p.pains as string[]).join('; ')}</li>)}</ul></Card>
+          <Card title="ICP segments">{(icps ?? []).map((i) => <div key={i.id} style={{ marginTop: 10, fontSize: 13 }}><strong style={{ color: 'var(--color-heading)' }}>{i.name}</strong> · {offers?.find((o) => o.id === i.offer_id)?.name}<div style={S.muted}>{Object.entries(i.rules as Record<string, unknown>).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ')}</div></div>)}</Card>
+          <Card title="Personas"><ul style={{ paddingLeft: 18, fontSize: 13, lineHeight: '22px' }}>{(personas ?? []).map((p) => <li key={p.id}><strong style={{ color: 'var(--color-heading)' }}>{p.name}</strong>: {(p.pains as string[]).join('; ')}</li>)}</ul></Card>
         </>
       )}
-      {tab === 'competitors' && <Card title="Competitors (fictional)"><ul style={{ paddingLeft: 18, fontSize: 13, lineHeight: '22px' }}>{(comps ?? []).map((c) => <li key={c.id}><strong style={{ color: '#1a1f36' }}>{c.name}</strong>: {c.notes} <span style={S.muted}>Win: {(c.battlecard as { win?: string }).win} · Lose: {(c.battlecard as { lose?: string }).lose}</span></li>)}</ul></Card>}
-      {tab === 'voice' && <Card title="Voices and rules">{(voice ?? []).map((v) => <div key={v.owner} style={{ marginTop: 10, fontSize: 13 }}><strong style={{ color: '#1a1f36' }}>{v.owner === 'brand' ? 'Brand voice' : v.owner}</strong><div>{Object.entries(v.rules as Record<string, unknown>).map(([k, x]) => `${k.replace(/_/g, ' ')}: ${String(x)}`).join(' · ')}</div><div style={S.muted}>Banned phrases: {v.banned_phrases.join(', ')}</div></div>)}</Card>}
+      {tab === 'competitors' && <Card title="Competitors (fictional)"><ul style={{ paddingLeft: 18, fontSize: 13, lineHeight: '22px' }}>{(comps ?? []).map((c) => <li key={c.id}><strong style={{ color: 'var(--color-heading)' }}>{c.name}</strong>: {c.notes} <span style={S.muted}>Win: {(c.battlecard as { win?: string }).win} · Lose: {(c.battlecard as { lose?: string }).lose}</span></li>)}</ul></Card>}
+      {tab === 'voice' && <Card title="Voices and rules">{(voice ?? []).map((v) => <div key={v.owner} style={{ marginTop: 10, fontSize: 13 }}><strong style={{ color: 'var(--color-heading)' }}>{v.owner === 'brand' ? 'Brand voice' : v.owner}</strong><div>{Object.entries(v.rules as Record<string, unknown>).map(([k, x]) => `${k.replace(/_/g, ' ')}: ${String(x)}`).join(' · ')}</div><div style={S.muted}>Banned phrases: {v.banned_phrases.join(', ')}</div></div>)}</Card>}
     </main>
   );
 }

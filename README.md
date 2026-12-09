@@ -70,6 +70,30 @@ $$);
 ```
 Also enqueue `replies.fetch` and `lifecycle.recompute` jobs on a schedule (or call `/api/worker` after inserting them).
 
+## n8n bridge
+
+n8n runs the vendor-displacement pipeline (find vendors, their clients, contacts, research, draft) and pushes each finished
+sequence to `POST /api/integrations/n8n/sync`. GTM Engine stores it as a draft in the Inbox (cohort "(n8n)"), runs every
+guard, and a named approver approves it; sending is redirected to `TEST_RECIPIENT_MAILBOX` like every other send (D35).
+n8n never sends mail. Spec and contract: `docs/phases/PHASE_N8N_BRIDGE.md`; decisions D64 to D70.
+
+- **Env:** `N8N_INGEST_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_BASE_URL`, `N8N_CAMPAIGN_OWNER_EMAIL` (see `.env.example`).
+- **Setup, once per database:** `npm run n8n:campaign` and `npm run n8n:proof` print what they would do; add `-- --apply` to
+  write. The proof items are added as draft (MOCK wording) and cannot be cited in a sent email until they are activated
+  with `npm run n8n:proof -- --apply --activate`.
+- **Real data:** n8n rows are real prospects. Unless `GEMINI_PAID=true`, Ask and every Gemini path skip them, and the AI
+  judge is recorded as skipped (D65). They live only in hosted Supabase, never in this repository.
+- **Test with the synthetic fixture** (local Supabase; run both setup scripts with `-- --apply` first, then the dev server
+  with `N8N_INGEST_SECRET` set):
+
+  ```bash
+  curl -s -X POST http://localhost:3000/api/integrations/n8n/sync \
+    -H "Authorization: Bearer $N8N_INGEST_SECRET" -H 'content-type: application/json' \
+    --data @tests/fixtures/n8n-sync.example.json
+  ```
+  Automated: `npm run test:integration` (sync, guards, feedback, send redirect) and `scripts/smoke/ui-n8n.ts` (the panel
+  and Inbox against a fake n8n; instructions at the top of the file).
+
 ## Claude connector
 
 Admin › Integrations › "Create my connector token", then add `https://<app>/api/mcp/<token>` in Claude as a custom connector. Tools enforce the token owner's role and can never send.

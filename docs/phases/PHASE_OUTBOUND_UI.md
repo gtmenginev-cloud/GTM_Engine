@@ -168,4 +168,4 @@ the dev server and 71 of 71 on the production build. The smoke test opens 15 rou
 6. Dark theme covers `/outbound` only. The local dates are shown in UTC.
 7. Keyboard, labels, focus and contrast were checked by script and by eye, not with a screen reader.
 8. If `npm run dev` hangs on "Compiling", stop it and delete `.next/dev`. A dev server that was killed left a broken cache once.
-9. `PHASE_OUTBOUND_APPROVAL.md` is still untracked and untouched; its proposed decision numbers (from D56) must shift to D64 or later.
+9. `PHASE_OUTBOUND_APPROVAL.md` is still untracked and untouched; its proposed decision numbers (from D56) must shift to D71 or later (D64 to D70 are the n8n bridge).

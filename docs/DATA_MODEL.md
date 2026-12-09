@@ -29,7 +29,7 @@ Every fact row (proof item, signal, research answer, account fact) carries `sour
 ### CRM
 | Table | Key columns |
 | --- | --- |
-| `accounts` | name, domain (unique), parent_account_id, industry, employees, region, revenue_usd, revenue_source_url, lifecycle, tier, owner_user_id, source, is_synthetic |
+| `accounts` | name, domain (unique), parent_account_id, industry, employees, region, revenue_usd, revenue_source_url, lifecycle, tier, owner_user_id, source, is_synthetic, external_ref (n8n, D66) |
 | `account_locks` | account_id (unique), lock_type (client, partner, referral, inbound, none), held_by, until |
 | `billing_records` | account_id, period (month), amount, status (MOCK: synthetic) |
 | `people` | account_id, full_name, title, seniority, email, email_status (verified, catch_all, invalid, unknown), committee_role, status (active, moved, bounced, dnc), apollo_id, enriched_at |
@@ -57,7 +57,7 @@ Every fact row (proof item, signal, research answer, account fact) carries `sour
 | Table | Key columns |
 | --- | --- |
 | `plays`, `play_steps` | from Chief-of-Staff suggestions; step autonomy level |
-| `artifacts`, `artifact_versions` | kind (email, post, brief, preread, recap), account_id, person_id, author_user_id, current_version |
+| `artifacts`, `artifact_versions` | kind (email, post, brief, preread, recap, linkedin_note), account_id, person_id, author_user_id, author_kind (agent, claude, user, automation), current_version, external_ref and external_notes (n8n, D66) |
 | `citations` | artifact_version_id, claim_text, proof_item_id or source_url |
 | `guard_runs` | artifact_version_id, phase (draft, send), guard, result, detail |
 | `approvals` | artifact_id, approver_user_id, state (pending, approved, rejected), reason, decided_at, snapshot jsonb |

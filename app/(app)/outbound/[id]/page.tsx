@@ -5,12 +5,14 @@ import { GatesView } from '@/components/outbound/GatesView';
 import { RecipeEditor } from '@/components/outbound/RecipeEditor';
 import { ResearchTable } from '@/components/outbound/ResearchTable';
 import { RunResearch } from '@/components/outbound/RunResearch';
+import { VendorDisplacementPanel } from '@/components/outbound/VendorDisplacementPanel';
 import { can } from '@/lib/auth/roles';
 import { requireUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/db/admin';
 import { createClient } from '@/lib/db/server';
 import { loadGateBoard } from '@/lib/gates/board';
 import { loadDeliverability } from '@/lib/gates/run';
+import { VD_CAMPAIGN_NAME } from '@/lib/integrations/n8n/constants';
 import { loadCampaignPage } from '@/lib/outbound/campaign';
 import { routes } from '@/lib/routes';
 
@@ -21,13 +23,14 @@ const TABS = [
   { key: 'sequence', label: 'Sequence' },
   { key: 'results', label: 'Results' },
 ];
+/** Only on the campaign fed by the n8n bridge (PHASE_N8N_BRIDGE.md section 7). */
+const N8N_TAB = { key: 'n8n', label: 'Vendor displacement (n8n)' };
 const CH: Record<string, string> = { email: 'Email', linkedin_task: 'LinkedIn', call_task: 'Call' };
 
 /** Campaign detail (design/screens/Outbound-Campaign.dc.html). */
 export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
   const { id } = await props.params;
   const sp = await props.searchParams;
-  const tab = typeof sp.tab === 'string' && TABS.some((t) => t.key === sp.tab) ? sp.tab : 'research';
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const user = await requireUser();
   const supabase = await createClient();
@@ -40,6 +43,8 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
     notFound();
   }
   const { chain, recipe, levels, rows, jobs } = data;
+  const tabs = chain.campaign.name === VD_CAMPAIGN_NAME && !chain.parent ? [N8N_TAB, ...TABS] : TABS;
+  const tab = typeof sp.tab === 'string' && tabs.some((t) => t.key === sp.tab) ? sp.tab : tabs === TABS ? 'research' : N8N_TAB.key;
   const own = levels.ownLevel === 'subcampaign' ? levels.sub : levels.campaign;
   const [{ data: owner }, { data: mailbox }, { data: steps }, { data: touches }, { data: ev }] = await Promise.all([
     chain.campaign.owner_user_id ? supabase.from('profiles').select('full_name').eq('user_id', chain.campaign.owner_user_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -87,11 +92,13 @@ export default async function CampaignPage(props: PageProps<'/outbound/[id]'>) {
       </div>
 
       <nav aria-label="Campaign sections" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link key={t.key} href={`/outbound/${id}?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
             style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderBottom: `2px solid ${t.key === tab ? 'var(--color-primary)' : 'transparent'}`, color: t.key === tab ? 'var(--color-primary-strong)' : 'var(--color-text-secondary)', font: '600 14px Inter,sans-serif', marginBottom: -1 }}>{t.label}</Link>
         ))}
       </nav>
+
+      {tab === N8N_TAB.key && <VendorDisplacementPanel canOperate={operate} />}
 
       {tab === 'research' && (
         <>

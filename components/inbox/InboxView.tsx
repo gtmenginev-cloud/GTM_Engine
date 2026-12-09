@@ -8,6 +8,7 @@ import { approveDraft, approveSimilar, editDraft, nudgeApprover, rejectDraft, si
 import { mainBody, wordCount } from '@/lib/guards/deterministic';
 import { GUARD_LABEL, type GuardName } from '@/lib/guards/types';
 import type { InboxItem } from '@/lib/inbox/load';
+import { JUDGE_SKIPPED_DETAIL } from '@/lib/integrations/n8n/fence';
 import { accountPath } from '@/lib/routes';
 
 /** Inbox (design/screens/Inbox.dc.html): list column with cohort groups, selected draft with evidence and guards. */
@@ -26,7 +27,8 @@ const STATIC_GROUPS = [
   { label: 'FOLLOW-UP', title: 'Recap to Marigold PropTech', sub: 'Waiting on Ravi · from call transcript' },
 ];
 
-export function InboxView({ items, selected, mockMail, testMailbox }: { items: InboxItem[]; selected: string | null; mockMail: boolean; testMailbox: string | null }) {
+export function InboxView({ items: all, selected, cohort, mockMail, testMailbox }: { items: InboxItem[]; selected: string | null; cohort?: string | null; mockMail: boolean; testMailbox: string | null }) {
+  const items = useMemo(() => (cohort ? all.filter((i) => i.cohort.includes(cohort)) : all), [all, cohort]);
   const lists = useMemo(() => ({ mine: items.filter((i) => isOpen(i) && i.mine), others: items.filter((i) => isOpen(i) && !i.mine), done: items.filter((i) => !isOpen(i)) }), [items]);
   const initialTab = selected ? (lists.mine.some((i) => i.artifactId === selected) ? 'mine' : lists.others.some((i) => i.artifactId === selected) ? 'others' : 'done') : 'mine';
   const [tab, setTab] = useState<'mine' | 'others' | 'done'>(initialTab);
@@ -51,6 +53,7 @@ export function InboxView({ items, selected, mockMail, testMailbox }: { items: I
       <section aria-label="Inbox items" style={{ flex: '1 1 320px', maxWidth: 360, background: '#fff', borderRight: '1px solid rgba(60,66,87,.12)', alignSelf: 'stretch' }}>
         <div style={{ padding: '16px 14px 8px' }}>
           <h1 style={{ font: '700 20px Montserrat,sans-serif', margin: '0 0 10px', color: '#1a1f36' }}>Inbox</h1>
+          {cohort && <p style={{ fontSize: 13, margin: '0 0 10px' }}><span style={tag()}>Cohort: {cohort}</span> <Link href="/inbox">Show all</Link></p>}
           <div role="tablist" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {(['mine', 'others', 'done'] as const).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setPick(lists[t][0]?.artifactId ?? null); }}
@@ -80,7 +83,7 @@ export function InboxView({ items, selected, mockMail, testMailbox }: { items: I
           </div>
         ))}
         {!shown.length && <div style={{ padding: '12px 14px', fontSize: 13, color: '#68737d' }}>Nothing here.</div>}
-        {tab !== 'done' && STATIC_GROUPS.map((g) => (
+        {tab !== 'done' && !cohort && STATIC_GROUPS.map((g) => (
           <div key={g.label}>
             <div style={grp}>{g.label}</div>
             <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(60,66,87,.08)', fontSize: 13 }}><strong style={{ color: '#1a1f36' }}>{g.title}</strong><div>{g.sub}</div>{g.link && <span style={{ fontWeight: 600, color: '#505cfd' }}>{g.link}</span>}</div>
@@ -104,7 +107,8 @@ function Detail({ item, peers, mockMail, testMailbox }: { item: InboxItem; peers
   const draftGuards = item.guards.filter((g) => g.phase === 'draft');
   const sendGuards = item.guards.filter((g) => g.phase === 'send');
   const fails = draftGuards.filter((g) => g.result === 'fail');
-  const shownGuards = draftGuards.filter((g) => g.guard !== 'llm_judge' || g.result !== 'warn' || !/skipped/i.test(g.detail ?? ''));
+  // Skipped-judge rows are hidden, except the real-data fence one: the approver should see why no AI judge ran (D65).
+  const shownGuards = draftGuards.filter((g) => g.guard !== 'llm_judge' || g.result !== 'warn' || !/skipped/i.test(g.detail ?? '') || g.detail === JUDGE_SKIPPED_DETAIL);
   const passedN = shownGuards.filter((g) => g.result !== 'fail').length;
   const open = isOpen(item);
   const done = (r: { ok: true } | { ok: false; error: string }, okText: string) => {
@@ -128,6 +132,7 @@ function Detail({ item, peers, mockMail, testMailbox }: { item: InboxItem; peers
             {item.offerName && <span style={tag()}>{item.offerName}</span>}
             <span style={tag('#f4f5f8', '#4f566b')}>{item.campaignName ?? 'Outbound'} · step {item.step}</span>
             {item.authorKind === 'claude' && <span style={tag('#f4f5f8', '#4f566b')}>Drafted in Claude</span>}
+            {item.authorKind === 'automation' && <span style={tag('#f4f5f8', '#4f566b')}>Drafted in n8n</span>}
           </div>
           <h2 style={{ font: '600 20px Montserrat,sans-serif', margin: 0, color: '#1a1f36' }}>Email to {short(item.person?.title ?? null) || 'contact'}, <Link href={accountPath(item.account.id)}>{item.account.name}</Link></h2>
           <p style={{ ...S.muted, margin: '4px 0 0' }}>Sends from {item.mailbox?.address ?? 'no mailbox'}{item.mailbox ? ` via ${providerName(item.mailbox.provider)}` : ''} · approver: {item.mine ? 'you' : item.approverName ?? 'unassigned'}</p>
@@ -185,6 +190,11 @@ function Detail({ item, peers, mockMail, testMailbox }: { item: InboxItem; peers
               })}
             </ul>
             <p style={{ ...S.muted, margin: '10px 0 0', fontSize: 12 }}>All guards run again in the second before sending.</p>
+            {item.externalNotes && (
+              <div style={{ marginTop: 12, padding: '10px 12px', background: '#fff6e5', color: '#945b00', borderRadius: 8, fontSize: 13 }}>
+                <strong>n8n rule check</strong> · {item.externalNotes.replace(/^n8n lint: /, '')}
+              </div>
+            )}
           </article>
           {item.replies.length > 0 && (
             <article className="card" style={{ ...S.card, padding: 16 }}>

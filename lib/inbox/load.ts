@@ -5,6 +5,8 @@ export type InboxItem = {
   artifactId: string; cohort: string; offerName: string | null; campaignName: string | null; step: number; mailbox: { address: string; provider: string } | null; status: string; createdAt: string; approverId: string | null; approverName: string | null; mine: boolean;
   account: { id: string; name: string }; person: { name: string; title: string | null; email: string | null } | null;
   version: number; subject: string; body: string; confidence: number | null; editedBy: string | null; authorKind: string;
+  /** Internal notes from the source system, e.g. n8n's own rule-check findings (shown beside the guards). */
+  externalNotes: string | null;
   evidence: { claim: string; kind: 'proof' | 'signal' | 'url'; label: string; url: string | null; status: string | null; naming?: string; text?: string; detectedAt?: string | null }[];
   guards: { guard: string; result: string; detail: string | null; phase: string }[];
   touch: { id: string; status: string; error: string | null; deliveredTo: string | null; provider: string | null; sentAt: string | null } | null;
@@ -14,7 +16,7 @@ export type InboxItem = {
 /** Inbox: pending approvals plus recent decided/sent items. Reads with the user's session (RLS). */
 export async function loadInbox(db: SupabaseClient, userId: string): Promise<InboxItem[]> {
   const { data: arts } = await db.from('artifacts')
-    .select('id, cohort, status, created_at, current_version, author_kind, sequence_step, account_id, accounts(id, name), people(full_name, title, email), approvals(approver_user_id, state, decided_at), campaigns(name, offers(name), mailboxes(address, provider))')
+    .select('id, cohort, status, created_at, current_version, author_kind, external_notes, sequence_step, account_id, accounts(id, name), people(full_name, title, email), approvals(approver_user_id, state, decided_at), campaigns(name, offers(name), mailboxes(address, provider))')
     // Stored later steps (status 'draft', e.g. n8n email 2 and 3) are not approval requests until their step comes due.
     .eq('kind', 'email').neq('status', 'draft').order('created_at', { ascending: false }).limit(200);
   if (!arts?.length) return [];
@@ -52,7 +54,7 @@ export async function loadInbox(db: SupabaseClient, userId: string): Promise<Inb
       mailbox: (a.campaigns as unknown as { mailboxes: { address: string; provider: string } | null } | null)?.mailboxes ?? null,
       approverId: appr?.approver_user_id ?? null, approverName: name(appr?.approver_user_id ?? null), mine: !appr?.approver_user_id || appr.approver_user_id === userId,
       account: a.accounts as unknown as { id: string; name: string }, person: p ? { name: p.full_name, title: p.title, email: p.email } : null,
-      version: a.current_version, subject: v?.subject ?? '', body: v?.body ?? '', confidence: v?.confidence ?? null, editedBy: name(v?.edited_by ?? null), authorKind: a.author_kind,
+      version: a.current_version, subject: v?.subject ?? '', body: v?.body ?? '', confidence: v?.confidence ?? null, editedBy: name(v?.edited_by ?? null), authorKind: a.author_kind, externalNotes: a.external_notes ?? null,
       evidence: ev.filter((e) => (seen.has(e.claim + e.label) ? false : (seen.add(e.claim + e.label), true))),
       guards: ((guards ?? []) as { artifact_version_id: string; guard: string; result: string; detail: string | null; phase: string }[]).filter((g) => g.artifact_version_id === v?.id),
       touch: t ? { id: t.id, status: t.status, error: t.error, deliveredTo: t.delivered_to, provider: t.provider, sentAt: t.sent_at } : null,

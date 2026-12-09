@@ -16,6 +16,8 @@ import { n8nClient } from '../../lib/integrations/n8n/client';
 import { enqueueN8nFeedback, sendN8nFeedback } from '../../lib/integrations/n8n/feedback';
 import { MockMailProvider } from '../../lib/mail/mock';
 import { executeTouch } from '../../lib/pipeline/execute';
+import { readDb, selectOnlyClient } from '../../lib/ask/read-db';
+import { loadManualTasks } from '../../lib/outbound/tasks';
 import { JUDGE_SKIPPED_DETAIL } from '../../lib/integrations/n8n/fence';
 import { VD_CAMPAIGN_NAME, VD_PROOF, externalRef } from '../../lib/integrations/n8n/constants';
 import { VD_PROOF_ITEMS, ensureCampaign, ensureProofItems } from '../../lib/integrations/n8n/setup';
@@ -227,6 +229,14 @@ test('approval queues n8n.feedback once; sending is redirected to TEST_RECIPIENT
   assert.equal(sent.status, 'sent', sent.note);
   const { data: t } = await db.from('touches').select('status, to_email, delivered_to').eq('id', touch!.id).single();
   assert.deepEqual(t, { status: 'sent', to_email: 'avery.testwell@fixture-freight.example', delivered_to: 'redirect@test-recipient.example' });
+
+  // Q2: the LinkedIn step appears on Tasks only after step 1 is sent, with this person's own note to copy (D6).
+  const li = (await loadManualTasks(db)).find((x) => x.channel === 'LinkedIn' && x.p.full_name === fixture.items[0].contact.fullName);
+  assert.equal(li?.step, 2);
+  assert.equal(li?.note, fixture.items[0].sequence.linkedin1);
+  // Ask reads the same loader through the fenced read layer: on the free tier the n8n person's task is not there.
+  const fenced = await loadManualTasks(selectOnlyClient(readDb(db, {})));
+  assert.equal(fenced.some((x) => x.p.full_name === fixture.items[0].contact.fullName), false);
 
   const { data: sentJob } = await db.from('jobs').select('payload').eq('idempotency_key', `n8n:feedback:${id}:sent`).single();
   const posted: unknown[] = [];

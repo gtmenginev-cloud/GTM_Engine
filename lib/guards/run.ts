@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import { loadDeliverability } from '@/lib/gates/run';
-import { JUDGE_SKIPPED_DETAIL, geminiPaid, isRealArtifact } from '@/lib/integrations/n8n/fence';
+import { INCUMBENT_VENDOR_KEY, JUDGE_SKIPPED_DETAIL, geminiPaid, isRealArtifact } from '@/lib/integrations/n8n/fence';
 import { loadEffectiveRecipe } from '@/lib/research/load';
 import { runDeterministicGuards } from './deterministic';
 import { llmJudge } from './judge';
@@ -38,6 +38,8 @@ export async function loadGuardContext(db: SupabaseClient, artifactId: string, v
     art.person_id ? db.from('sequence_enrollments').select('status, sequences(campaign_id, name)').eq('person_id', art.person_id).eq('status', 'active') : Promise.resolve({ data: [] as never[] }),
     art.campaign_id ? loadEffectiveRecipe(db, art.campaign_id) : Promise.resolve(null),
   ]);
+  // Internal-only incumbent vendor (n8n bridge). Every caller passes a service-role client, so RLS does not hide it.
+  const { data: vendor } = await db.from('research_answers').select('value, source_url').eq('account_id', acc.id).eq('question_key', INCUMBENT_VENDOR_KEY);
   const live = <T extends { until: string | null }>(xs: T[] | null) => (xs ?? []).find((x) => !x.until || new Date(x.until) > new Date()) ?? null;
   const other = (enr ?? []).find((e) => (e.sequences as unknown as { campaign_id: string } | null)?.campaign_id !== art.campaign_id);
   const mailboxId = recipeR?.chain.campaign.sender_mailbox_id ?? null;
@@ -59,6 +61,7 @@ export async function loadGuardContext(db: SupabaseClient, artifactId: string, v
     killSwitch: deliv.killSwitch || Boolean(state?.kill_switch),
     bannedPhrases: voice?.banned_phrases ?? [],
     signalMaxAgeDays: recipeR?.recipe.overrides.signal_max_age_days ?? 60,
+    vendorTerms: (vendor ?? []).flatMap((v) => [v.value, v.source_url]).filter((x): x is string => Boolean(x)),
   };
   return { ctx, persona: person?.title ?? null, industry: acc.industry };
 }

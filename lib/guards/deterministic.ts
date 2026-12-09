@@ -140,6 +140,41 @@ export function killSwitch(c: GuardContext): GuardResult {
   return c.killSwitch ? { guard: 'kill_switch', result: 'fail', detail: 'Kill switch is on' } : { guard: 'kill_switch', result: 'pass', detail: 'Off' };
 }
 
+const VENDOR_SUFFIXES = /\b(inc|llc|ltd|limited|pvt|private|corp|corporation|co|company|group|services|service|solutions|technologies|technology|tech|software|consulting|systems|global|international)\b\.?/g;
+
+/** Words and domains that identify the incumbent vendor: the full name, the name without company suffixes, the domain. */
+export function vendorMatchTerms(raw: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const t of raw) {
+    const s = t.trim().toLowerCase();
+    if (!s) continue;
+    const host = s.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '');
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+      out.add(host);
+      const label = host.split('.')[0];
+      if (label.length >= 5) out.add(label);
+      continue;
+    }
+    out.add(s);
+    const core = s.replace(/[,()]/g, ' ').replace(VENDOR_SUFFIXES, ' ').replace(/\s+/g, ' ').trim();
+    if (core.length >= 4 && core !== s) out.add(core);
+  }
+  return [...out].filter((x) => x.length >= 3);
+}
+
+/**
+ * The incumbent vendor is internal only (PHASE_N8N_BRIDGE.md section 3.5): a draft that names it, or its domain, fails.
+ * The detail never repeats the name: guard results are readable by every member, the vendor field is not.
+ */
+export function vendorName(c: GuardContext): GuardResult {
+  const terms = vendorMatchTerms(c.vendorTerms ?? []);
+  if (!terms.length) return { guard: 'vendor_name', result: 'pass', detail: 'No incumbent vendor on file' };
+  const text = `${c.draft.subject}\n${c.draft.body}`.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  const hit = terms.some((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s-]+')}($|[^a-z0-9])`).test(text));
+  if (hit) return { guard: 'vendor_name', result: 'fail', detail: "Names the incumbent vendor or its domain (internal only). Remove it; never name the vendor to a prospect." };
+  return { guard: 'vendor_name', result: 'pass', detail: 'Incumbent vendor not named' };
+}
+
 export function runDeterministicGuards(c: GuardContext): GuardResult[] {
-  return [proofLock, naming, staleProof, accountLock, suppression, signalAge, antiSlop, messageHistory, oneActiveSequence, caps, regionPolicy, killSwitch].map((g) => g(c));
+  return [proofLock, naming, staleProof, accountLock, suppression, signalAge, antiSlop, messageHistory, oneActiveSequence, caps, regionPolicy, killSwitch, vendorName].map((g) => g(c));
 }

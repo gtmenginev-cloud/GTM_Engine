@@ -1,0 +1,99 @@
+{
+  "source": "n8n.vendor_displacement",
+  "version": 1,
+  "items": [
+    {
+      "sequenceKey": "fixture-apollo-person-001",
+      "account": {
+        "domain": "fixture-freight.example",
+        "company": "Fixture Freight Co",
+        "employees": 850,
+        "revenue": "220M",
+        "industry": "logistics",
+        "country": "United States",
+        "platformName": "the dealer portal",
+        "platformUsers": "dealers and staff",
+        "whatVendorRuns": "dealer portal build and support",
+        "inHouseEngineering": "small team: two product owners, no engineers",
+        "relationshipConfidence": "high",
+        "confidenceReason": "The vendor lists the dealer portal as a case study.",
+        "evidenceUrl": "https://vendor-probe.example/case-studies/dealer-portal",
+        "brief": "## Fixture brief\nSynthetic test data only.",
+        "briefSources": ["https://fixture-freight.example/about"],
+        "abVariant": "A"
+      },
+      "vendor": { "name": "Vendor Probe Services", "website": "vendor-probe.example" },
+      "contact": {
+        "apolloPersonId": "fixture-apollo-person-001",
+        "fullName": "Avery Testwell",
+        "firstName": "Avery",
+        "title": "Chief Operating Officer",
+        "roleType": "COO",
+        "email": "avery.testwell@fixture-freight.example",
+        "emailStatus": "verified",
+        "linkedinUrl": "https://linkedin.example/in/avery-testwell",
+        "roleAngle": "Owns dealer operations and the portal budget.",
+        "hook": "Fixture Freight Co opened a second distribution hub this quarter.",
+        "hookSource": "https://fixture-freight.example/news/second-hub",
+        "hookIsPersonal": false,
+        "unknownContactField": "ignored"
+      },
+      "sequence": {
+        "variant": "A",
+        "proofLine": "One client's 62-person vendor team is now 35, heading to 17.",
+        "email1": {
+          "subject": "the dealer portal",
+          "body": "Hi Avery,\n\nWith the second hub open, is the per-head team behind the dealer portal getting cheaper each year, or just bigger?\n\nOne client's 62-person vendor team is now 35, heading to 17.\n\nOpen to a 20-minute call, or a $1,000 delivery audit with an honest keep, renegotiate or switch outcome?"
+        },
+        "email2": {
+          "subject": "Re: the dealer portal",
+          "body": "Hi Avery,\n\nA short follow-up: the audit ends with a plain keep, renegotiate or switch answer, whichever it is.\n\nWorth a look?"
+        },
+        "email3": {
+          "subject": "Re: the dealer portal",
+          "body": "Hi Avery,\n\nLast note from me. If the portal team is a topic for next quarter, reply and I will send the audit outline."
+        },
+        "linkedin1": "Hi Avery, congratulations on the second hub. I work with operations leaders on software their dealers use every day. Happy to connect.",
+        "linkedin2": "Thanks for connecting, Avery. If the dealer portal is ever on your list, I am glad to share how others kept costs flat as they grew.",
+        "draftBasis": "Hook: second hub. Angle: cost.",
+        "lintIssues": ""
+      },
+      "extraTopLevel": { "ignored": true }
+    },
+    {
+      "sequenceKey": "fixture-apollo-person-002",
+      "account": {
+        "domain": "https://www.sample-dealer.example/",
+        "company": "Sample Dealer Supply",
+        "employees": "1,200",
+        "revenue": "",
+        "industry": "wholesale",
+        "country": "United States",
+        "platformName": "the ordering app",
+        "relationshipConfidence": "Medium",
+        "abVariant": "B"
+      },
+      "vendor": { "name": "Vendor Probe Services", "website": "vendor-probe.example" },
+      "contact": {
+        "apolloPersonId": "fixture-apollo-person-002",
+        "fullName": "Jordan Sampleton",
+        "title": "Chief Financial Officer",
+        "roleType": "CFO",
+        "email": "  Jordan.Sampleton@sample-dealer.example ",
+        "emailStatus": "verified",
+        "hook": "Sample Dealer Supply announced a new regional warehouse.",
+        "hookSource": "https://sample-dealer.example/news/warehouse"
+      },
+      "sequence": {
+        "variant": "b",
+        "proofLine": "We take over delivery in under 8 weeks.",
+        "email1": {
+          "subject": "the ordering app",
+          "body": "Hi Jordan,\n\nWith the new warehouse coming, is the ordering app keeping up, or is every change a ticket and a wait?\n\nWe take over delivery in under 8 weeks.\n\nOpen to a 20-minute call?"
+        },
+        "linkedin1": "Hi Jordan, saw the warehouse news. I work with finance leaders on the software behind ordering. Happy to connect.",
+        "lintIssues": "email 1: question could be shorter"
+      }
+    }
+  ]
+}

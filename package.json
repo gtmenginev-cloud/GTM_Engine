@@ -24,7 +24,8 @@
     "evals": "tsx --conditions=react-server evals/run.ts",
     "db:demo": "tsx --conditions=react-server scripts/demo/load.ts",
     "lint": "eslint .",
-    "smoke:claude-token": "tsx scripts/smoke/claude-token.ts"
+    "smoke:claude-token": "tsx scripts/smoke/claude-token.ts",
+    "n8n:research": "tsx scripts/n8n/research-worker.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

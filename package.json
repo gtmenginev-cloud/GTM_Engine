@@ -16,6 +16,8 @@
     "test:rls": "scripts/psql-local.sh -q < tests/rls.test.sql 2>&1 | grep -E \"PASS|FAIL|ERROR\"",
     "grant-role": "tsx scripts/grant-role.ts",
     "demo:users": "tsx scripts/demo/create-demo-users.ts",
+    "n8n:campaign": "tsx scripts/n8n/ensure-campaign.ts",
+    "n8n:proof": "tsx scripts/n8n/ensure-proof-items.ts",
     "test:unit": "tsx --conditions=react-server --test tests/unit/*.test.ts",
     "test:integration": "tsx --conditions=react-server --test --test-concurrency=1 tests/integration/*.test.ts",
     "gmail:auth": "tsx scripts/gmail-auth.ts",

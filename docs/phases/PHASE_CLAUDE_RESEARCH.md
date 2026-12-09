@@ -105,13 +105,13 @@ The sync contract gains an optional `account.researchModel`. Sync stores the bri
 |---|---|---|
 | 1 | This document | `docs/phases/PHASE_CLAUDE_RESEARCH.md` |
 | 2 | Contract and client for the two new webhooks | `lib/integrations/n8n/contract.ts` (queue and result schemas), `lib/integrations/n8n/client.ts` (`researchQueue`, `postResearchResult`), `tests/unit/n8n-client.test.ts` |
-| 3 | Pure worker logic: scrub, lint, contact filter, prompts, brief | `scripts/n8n/research/{scrub,lint,prompts,brief,schemas}.ts`, `tests/unit/research-worker-logic.test.ts` |
+| 3 | Pure worker logic: scrub, lint, contact filter, prompts, brief | `scripts/n8n/research/{lint,prompts,brief,schemas}.ts`, scrub in `lib/integrations/n8n/scrub.ts` (shared with sync), `tests/unit/research-worker-logic.test.ts` |
 | 4 | Worker: providers, runner, CLI, fixture, tests | `scripts/n8n/research/{providers,run}.ts`, `scripts/n8n/research-worker.ts`, `tests/fixtures/research-queue.example.json`, `tests/unit/research-worker.test.ts` (fake n8n HTTP server, mocked SDK), `tests/unit/claude-token-fence.test.ts`, `package.json` script |
-| 5 | Sync stores brief, sources, model | `lib/integrations/n8n/contract.ts`, `lib/integrations/n8n/sync.ts`, `tests/unit/n8n-contract.test.ts` |
-| 6 | Website shows them | `app/(app)/crm/accounts/[id]/page.tsx`, `app/(app)/outbound/[id]/page.tsx`, `components/outbound/ResearchBriefs.tsx`, `components/BriefMarkdown.tsx` |
+| 5 | Sync stores brief, sources, model (vendor scrubbed from the brief) | `lib/integrations/n8n/contract.ts`, `lib/integrations/n8n/sync.ts`, `tests/unit/n8n-contract.test.ts`, `tests/integration/n8n-sync.test.ts` |
+| 6 | Website shows them | `app/(app)/crm/accounts/[id]/page.tsx`, `app/(app)/outbound/[id]/page.tsx`, `components/ResearchBrief.tsx`, `components/BriefMarkdown.tsx`, `lib/integrations/n8n/brief-view.ts`, `lib/outbound/briefs.ts`, `scripts/smoke/ui-n8n.ts` |
 | 7 | Docs | `.env.example`, `README.md`, `docs/DECISIONS.md` (D72, D73) |
 
-The worker code lives under `scripts/`, not `lib/`, so the Next.js build can never pull in the Agent SDK.
+The worker code lives under `scripts/`, not `lib/`, so the Next.js build can never pull in the Agent SDK. Only the vendor scrub is in `lib/` (it has no SDK import), because sync scrubs stored briefs too.
 
 ## 7. Acceptance checklist
 

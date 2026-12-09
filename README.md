@@ -94,6 +94,30 @@ n8n never sends mail. Spec and contract: `docs/phases/PHASE_N8N_BRIDGE.md`; deci
   Automated: `npm run test:integration` (sync, guards, feedback, send redirect) and `scripts/smoke/ui-n8n.ts` (the panel
   and Inbox against a fake n8n; instructions at the top of the file).
 
+## Research worker (local only)
+
+Real n8n accounts are researched and drafted by Claude under the owner's Claude Pro login, by a worker run **only in
+this codespace**. Anthropic does not allow a claude.ai login inside products, so `CLAUDE_CODE_OAUTH_TOKEN` is never set on
+Vercel and never read by the app (D72; a unit test enforces it). Research and drafts for real prospects go to Anthropic
+under the owner's Claude Pro plan terms. Spec: `docs/phases/PHASE_CLAUDE_RESEARCH.md`.
+
+```bash
+npm run n8n:research -- --dry-run --limit 2   # synthetic fixture, calls Claude, never calls n8n, prints the bodies
+npm run n8n:research -- --limit 3             # live: takes 3 accounts from n8n's queue (marks them Researching)
+npm run n8n:research -- --provider gemini     # only with GEMINI_PAID=true (real-data fence, D65)
+```
+
+- **Env (local `.env`):** `CLAUDE_CODE_OAUTH_TOKEN`, optional `CLAUDE_RESEARCH_MODEL`; live runs also need
+  `N8N_WEBHOOK_BASE_URL` and `N8N_WEBHOOK_SECRET`. The worker refuses to start with `VERCEL` set or `NODE_ENV=production`.
+- **What it does per account:** scrubs the incumbent vendor from every prompt, researches with WebSearch and WebFetch
+  only, keeps up to 3 contacts from n8n's leaders list, writes, lints, critiques and re-lints each sequence, and posts
+  the result to `/gtm/research-result` (n8n then reveals emails with Apollo, 1 credit each). After the batch it starts
+  n8n's sync once if any account was Briefed. It prints counts only.
+- **On the website:** the brief, its sources and the model show on the account page (Research tab) and on the campaign's
+  Vendor displacement tab. The model shows once n8n's sync stage sends `account.researchModel`.
+- **Tests:** `npm run test:unit` (worker against a fake n8n with a mocked SDK); `npm run smoke:claude-token` checks the
+  token alone.
+
 ## Claude connector
 
 Admin › Integrations › "Create my connector token", then add `https://<app>/api/mcp/<token>` in Claude as a custom connector. Tools enforce the token owner's role and can never send.

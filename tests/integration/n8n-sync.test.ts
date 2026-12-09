@@ -12,6 +12,10 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest } from 'next/server';
 import { POST } from '../../app/api/integrations/n8n/sync/route';
 import { loadInbox } from '../../lib/inbox/load';
+import { n8nClient } from '../../lib/integrations/n8n/client';
+import { enqueueN8nFeedback, sendN8nFeedback } from '../../lib/integrations/n8n/feedback';
+import { MockMailProvider } from '../../lib/mail/mock';
+import { executeTouch } from '../../lib/pipeline/execute';
 import { JUDGE_SKIPPED_DETAIL } from '../../lib/integrations/n8n/fence';
 import { VD_CAMPAIGN_NAME, VD_PROOF, externalRef } from '../../lib/integrations/n8n/constants';
 import { VD_PROOF_ITEMS, ensureCampaign, ensureProofItems } from '../../lib/integrations/n8n/setup';
@@ -47,6 +51,10 @@ const item = (i: number) => structuredClone(fixture.items[i]);
 async function removeTestRows() {
   const { data: accs } = await db.from('accounts').select('id').in('domain', DOMAINS);
   const accIds = (accs ?? []).map((a) => a.id);
+  const { data: arts } = accIds.length ? await db.from('artifacts').select('id').in('account_id', accIds) : { data: [] };
+  const artIds = (arts ?? []).map((a) => a.id);
+  if (artIds.length) await db.from('jobs').delete().eq('kind', 'n8n.feedback').in('payload->>artifactId', artIds);
+  await db.from('people').delete().like('external_ref', 'fixture-apollo-person-%');
   if (!accIds.length) return;
   const { error: e1 } = await db.from('artifacts').delete().in('account_id', accIds);
   if (e1) throw new Error(`cleanup artifacts: ${e1.message}`);
@@ -79,7 +87,7 @@ before(async () => {
 after(async () => {
   globalThis.fetch = realFetch;
   Object.assign(console, realLog);
-  for (const k of ['N8N_INGEST_SECRET', 'GEMINI_API_KEY', 'GEMINI_PAID']) {
+  for (const k of ['N8N_INGEST_SECRET', 'GEMINI_API_KEY', 'GEMINI_PAID', 'TEST_RECIPIENT_MAILBOX', 'ALLOW_REAL_RECIPIENTS']) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
   }
@@ -195,6 +203,37 @@ test('one bad item never fails the batch; reasons name fields, not values', asyn
   assert.deepEqual(r.json.results!.map((x) => x.status), ['rejected', 'created']);
   assert.match(r.json.results![0].reason!, /contact\.email/);
   assert.doesNotMatch(r.json.results![0].reason!, /not-an-email/);
+});
+
+test('approval queues n8n.feedback once; sending is redirected to TEST_RECIPIENT_MAILBOX and queues "sent"', async () => {
+  const { data: step1 } = await db.from('artifacts').select('id, current_version, person_id').eq('external_ref', externalRef.email('fixture-apollo-person-001', 1)).single();
+  const id = step1!.id;
+  // What approveDraft does after its guard re-check (the server action itself needs a signed-in session).
+  assert.deepEqual(await enqueueN8nFeedback(db, id, 'approved'), { queued: true });
+  assert.deepEqual(await enqueueN8nFeedback(db, id, 'approved'), { queued: false }, 'idempotency key artifact id + decision');
+  assert.deepEqual(await enqueueN8nFeedback(db, '00000000-0000-4000-8000-00000000dead', 'approved'), { queued: false }, 'not an n8n artifact');
+  const { data: job } = await db.from('jobs').select('kind, status, payload').eq('idempotency_key', `n8n:feedback:${id}:approved`).single();
+  assert.equal(job!.kind, 'n8n.feedback');
+  assert.equal((job!.payload as { decision: string }).decision, 'approved');
+
+  const { data: ver } = await db.from('artifact_versions').select('subject, body').eq('artifact_id', id).eq('version', step1!.current_version).single();
+  await db.from('approvals').update({ state: 'approved', decided_by: OWNER, decided_at: new Date().toISOString(), snapshot: { version: step1!.current_version, subject: ver!.subject, body: ver!.body } }).eq('artifact_id', id);
+  await db.from('artifacts').update({ status: 'approved' }).eq('id', id);
+  const { data: camp } = await db.from('campaigns').select('sender_mailbox_id').eq('id', campaignId).single();
+  const { data: touch } = await db.from('touches').insert({ artifact_id: id, mailbox_id: camp!.sender_mailbox_id, to_email: 'avery.testwell@fixture-freight.example', status: 'queued' }).select('id').single();
+  process.env.TEST_RECIPIENT_MAILBOX = 'redirect@test-recipient.example';
+  delete process.env.ALLOW_REAL_RECIPIENTS;
+  const sent = await executeTouch(db, touch!.id, new MockMailProvider());
+  assert.equal(sent.status, 'sent', sent.note);
+  const { data: t } = await db.from('touches').select('status, to_email, delivered_to').eq('id', touch!.id).single();
+  assert.deepEqual(t, { status: 'sent', to_email: 'avery.testwell@fixture-freight.example', delivered_to: 'redirect@test-recipient.example' });
+
+  const { data: sentJob } = await db.from('jobs').select('payload').eq('idempotency_key', `n8n:feedback:${id}:sent`).single();
+  const posted: unknown[] = [];
+  const fakeN8n = (async (_u: RequestInfo | URL, init?: RequestInit) => { posted.push(JSON.parse(String(init!.body))); return new Response(JSON.stringify({ ok: true, matched: 1 }), { status: 200 }); }) as typeof fetch;
+  await sendN8nFeedback(db, sentJob!.payload as Record<string, unknown>, n8nClient({ env: { N8N_WEBHOOK_BASE_URL: 'https://n8n.example/webhook', N8N_WEBHOOK_SECRET: 'x' }, fetch: fakeN8n }));
+  assert.equal((posted[0] as { sequenceKey: string }).sequenceKey, 'fixture-apollo-person-001', 'the Apollo person id, not the artifact id');
+  assert.equal((posted[0] as { decision: string }).decision, 'sent');
 });
 
 test('no Gemini request was made and nothing from the payload was logged', () => {

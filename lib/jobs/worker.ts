@@ -6,6 +6,7 @@ import { runAccountResearch } from '@/lib/research/runner';
 import { executeTouch, fetchReplies } from '@/lib/pipeline/execute';
 import { prepareAccount } from '@/lib/outbound/prepare';
 import { runGuards } from '@/lib/guards/run';
+import { sendN8nFeedback } from '@/lib/integrations/n8n/feedback';
 
 type Job = { id: string; kind: string; payload: Record<string, unknown>; attempts: number; max_attempts: number };
 type Handler = (db: SupabaseClient, job: Job) => Promise<unknown>;
@@ -26,6 +27,8 @@ const handlers: Record<string, Handler> = {
     }
     return { rechecked: ids.length };
   },
+  // Feedback to n8n (PHASE_N8N_BRIDGE.md section 7): retried with the rules below; never blocks approval or sending.
+  'n8n.feedback': (db, j) => sendN8nFeedback(db, j.payload),
 };
 
 export function registerHandler(kind: string, h: Handler) {

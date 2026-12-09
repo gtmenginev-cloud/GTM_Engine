@@ -8,6 +8,7 @@ import { geminiPaid, isRealTouch } from '@/lib/integrations/n8n/fence';
 import { GeminiProvider } from '@/lib/providers/llm/gemini';
 import type { LLMProvider } from '@/lib/providers/llm/types';
 import { classifyReply } from '@/lib/replies/classify';
+import { enqueueN8nFeedback } from '@/lib/integrations/n8n/feedback';
 
 /**
  * Execute: the only step with external side effects (ARCHITECTURE.md "The shared pipeline").
@@ -68,6 +69,7 @@ export async function executeTouch(db: SupabaseClient, touchId: string, provider
     { actor: 'system', kind: 'send.sent', ref_table: 'touches', ref_id: t.id, data: { campaign_id: art.campaign_id, account_id: art.account_id, provider: provider.name, delivered_to: to, redirected } },
     { actor: 'system', kind: 'kpi.contacted', ref_table: 'accounts', ref_id: art.account_id, data: { campaign_id: art.campaign_id } },
   ]);
+  await enqueueN8nFeedback(db, art.id, 'sent'); // n8n drafts only; never throws
   return { status: 'sent', note: `Sent via ${provider.name} to ${to}` };
 }
 
@@ -86,6 +88,7 @@ export async function processIncoming(db: SupabaseClient, touchId: string, msg: 
     body_excerpt: msg.text.slice(0, 1000), needs_review: c.needsReview, classified_by: c.by,
   }).select('id').single();
   if (error) throw new Error(`reply insert failed: ${error.message}`);
+  if (t?.artifact_id) await enqueueN8nFeedback(db, t.artifact_id, c.classification === 'bounce' ? 'bounced' : 'replied', c.classification ?? 'needs review'); // n8n drafts only; the reason is the class, never reply text
   if (a) {
     await db.from('activities').insert({ account_id: a.account_id, person_id: a.person_id, kind: 'email', direction: 'in', summary: `Reply (${c.classification ?? 'needs review'}): ${msg.text.slice(0, 140)}`, source_ref: `reply:${r.id}`, author: 'system' });
     if (c.classification === 'interested' || c.classification === 'later') {

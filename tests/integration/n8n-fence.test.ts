@@ -53,7 +53,15 @@ after(async () => {
   process.env.GEMINI_API_KEY = savedEnv.key;
   if (savedEnv.key === undefined) delete process.env.GEMINI_API_KEY;
   if (savedEnv.paid !== undefined) process.env.GEMINI_PAID = savedEnv.paid;
-  if (ids.accounts.length) await db.from('accounts').delete().in('id', ids.accounts);
+  if (ids.accounts.length) {
+    // The reply case queues an n8n.feedback job (its artifact has an n8n external_ref); remove it with the rows.
+    const { data: arts } = await db.from('artifacts').select('id').in('account_id', ids.accounts);
+    if (arts?.length) await db.from('jobs').delete().eq('kind', 'n8n.feedback').in('payload->>artifactId', arts.map((a) => a.id));
+    // people.account_id is `on delete set null`, so the test's people are removed explicitly.
+    await db.from('people').delete().in('account_id', ids.accounts);
+    const { error } = await db.from('accounts').delete().in('id', ids.accounts);
+    if (error) throw new Error(`cleanup accounts: ${error.message}`);
+  }
 });
 
 test('runGuards skips the AI judge for n8n artifacts, records why, and calls no Gemini endpoint', async () => {

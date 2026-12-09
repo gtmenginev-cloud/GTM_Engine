@@ -8,6 +8,7 @@ import { requireRole, requireUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/db/admin';
 import { runGuards } from '@/lib/guards/run';
 import { enqueue } from '@/lib/jobs/queue';
+import { enqueueN8nFeedback } from '@/lib/integrations/n8n/feedback';
 import { drainJobs } from '@/lib/jobs/worker';
 import { processIncoming } from '@/lib/pipeline/execute';
 import { prepareAccount } from '@/lib/outbound/prepare';
@@ -49,6 +50,7 @@ export async function approveDraft(artifactId: string): Promise<R<{ queued: bool
     const { data: touch } = await admin.from('touches').insert({ artifact_id: art.id, mailbox_id: camp?.sender_mailbox_id, to_email: person?.email, status: 'queued' }).select('id').single();
     await enqueue(admin, 'send.touch', { touchId: touch!.id }, `send:${touch!.id}`, { createdBy: user.id });
     await admin.from('events').insert({ actor: user.id, kind: 'approval.approved', ref_table: 'artifacts', ref_id: art.id, data: { version: art.current_version, campaign_id: art.campaign_id } });
+    await enqueueN8nFeedback(admin, art.id, 'approved'); // n8n drafts only; never throws (approve similar comes here too)
     after(async () => { await drainJobs(createAdminClient(), { deadlineMs: 30_000 }); });
     revalidatePath('/inbox');
     return { ok: true, queued: true };
@@ -89,6 +91,7 @@ export async function rejectDraft(artifactId: string, reason: string): Promise<R
     await admin.from('approvals').update({ state: 'rejected', reason, decided_by: user.id, decided_at: new Date().toISOString() }).eq('id', appr.id);
     await admin.from('artifacts').update({ status: 'rejected' }).eq('id', art.id);
     await admin.from('events').insert({ actor: user.id, kind: 'approval.rejected', ref_table: 'artifacts', ref_id: art.id, data: { reason } });
+    await enqueueN8nFeedback(admin, art.id, 'rejected', reason); // n8n drafts only; never throws
     revalidatePath('/inbox');
     return { ok: true };
   } catch (e) {

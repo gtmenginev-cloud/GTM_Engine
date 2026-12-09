@@ -95,6 +95,41 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'PASS: browser sessions cannot insert events directly';
 end $$;
 
+-- 7b. n8n bridge: incumbent vendor visibility (Q3) and the real-data fence (PHASE_N8N_BRIDGE.md) --------------
+select pg_temp.reset_role();
+insert into public.accounts (id, name, domain, source, external_ref, country, is_synthetic)
+  values ('00000000-0000-4000-8000-0000000000a1', 'Rls Probe Co', 'rls-probe.example', 'n8n', 'rls-probe.example', 'United States', false);
+insert into public.people (id, account_id, full_name, email, external_ref)
+  values ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a1', 'Probe Person', 'probe@rls-probe.example', 'rls-probe-person');
+insert into public.research_answers (account_id, campaign_id, question_key, value) values
+  ('00000000-0000-4000-8000-0000000000a1', null, 'incumbent_vendor', 'Probe Vendor'),
+  ('00000000-0000-4000-8000-0000000000a1', null, 'platform', 'the probe portal');
+insert into public.artifacts (id, kind, account_id, person_id, author_kind, external_ref)
+  values ('00000000-0000-4000-8000-0000000000a3', 'linkedin_note', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2', 'automation', 'rls-probe-person:li1');
+select pg_temp.check((select public.real_data(a) from public.accounts a where id = '00000000-0000-4000-8000-0000000000a1'), 'n8n account is real data');
+select pg_temp.check((select public.real_data(p) from public.people p where id = '00000000-0000-4000-8000-0000000000a2'), 'its person is real data');
+select pg_temp.check((select public.real_data(x) from public.artifacts x where id = '00000000-0000-4000-8000-0000000000a3'), 'its artifact is real data');
+select pg_temp.check((select bool_and(public.real_data(r)) from public.research_answers r where account_id = '00000000-0000-4000-8000-0000000000a1'), 'its research answers are real data');
+select pg_temp.check((select not bool_or(public.real_data(a)) from public.accounts a where is_synthetic), 'seeded synthetic accounts are not real data');
+select pg_temp.act_as('00000000-0000-4000-8000-000000000002'); -- campaigns + admin
+select pg_temp.check((select count(*) from public.research_answers where question_key = 'incumbent_vendor' and account_id = '00000000-0000-4000-8000-0000000000a1') = 1, 'campaigns reads the incumbent vendor');
+select pg_temp.act_as('00000000-0000-4000-8000-000000000001'); -- manager + admin
+select pg_temp.check((select count(*) from public.research_answers where question_key = 'incumbent_vendor' and account_id = '00000000-0000-4000-8000-0000000000a1') = 1, 'manager reads the incumbent vendor');
+select pg_temp.act_as('00000000-0000-4000-8000-000000000003'); -- content
+select pg_temp.check((select count(*) from public.research_answers where question_key = 'incumbent_vendor') = 0, 'content cannot read the incumbent vendor');
+select pg_temp.check((select count(*) from public.research_answers where account_id = '00000000-0000-4000-8000-0000000000a1') = 1, 'content still reads the other answers of the account');
+do $$ begin
+  insert into public.research_answers (account_id, campaign_id, question_key, value) values ('00000000-0000-4000-8000-0000000000a1', null, 'incumbent_vendor', 'x');
+  raise exception 'FAIL: content wrote an incumbent vendor';
+exception when insufficient_privilege then raise notice 'PASS: content cannot write the incumbent vendor';
+end $$;
+select pg_temp.act_as('00000000-0000-4000-8000-000000000004'); -- seller
+select pg_temp.check((select count(*) from public.research_answers where question_key = 'incumbent_vendor') = 0, 'seller cannot read the incumbent vendor');
+select pg_temp.act_as('00000000-0000-4000-8000-000000000006'); -- leadership
+select pg_temp.check((select count(*) from public.research_answers where question_key = 'incumbent_vendor') = 0, 'leadership cannot read the incumbent vendor');
+select pg_temp.reset_role();
+delete from public.accounts where id = '00000000-0000-4000-8000-0000000000a1';
+
 -- 8. Domain restriction (D29: the allowed list includes gmail.com, so test a domain outside it) ---
 select pg_temp.reset_role();
 do $$ begin

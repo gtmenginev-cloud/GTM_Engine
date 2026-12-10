@@ -58,6 +58,9 @@ export function Shell({
   /** The Ask conversation lives here so it survives closing and reopening the panel (DECISIONS D45). */
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const toggleAsk = useCallback(() => setAskOpen((o) => !o), []);
+  /** Docked on the right, or expanded to a large chat window (D74). Kept across closing and reopening. */
+  const [askExpanded, setAskExpanded] = useState(false);
+  const toggleExpand = useCallback(() => setAskExpanded((x) => !x), []);
 
   // Always-on update check (DECISIONS D47): every 30 s while the tab is visible, panel open or not. Read only, never
   // a model call. Each source is read from its own cursor in localStorage. Both flags belong to this effect run (Strict
@@ -168,6 +171,8 @@ export function Shell({
                 checkedAt={checkedAt}
                 summary={summary}
                 onSummaryTaken={() => setSummary(null)}
+                expanded={askExpanded}
+                onToggleExpand={toggleExpand}
               />
             )}
           </div>
